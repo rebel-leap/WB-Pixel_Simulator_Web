@@ -15,7 +15,9 @@
   r.dir = l === 'ar' ? 'rtl' : 'ltr';
   if (l === 'en') {
     r.classList.add('i18n-pending');
-    setTimeout(function () { r.classList.remove('i18n-pending'); }, 2500);
+    var show = function () { r.classList.remove('i18n-pending'); };
+    window.addEventListener('load', show);
+    setTimeout(show, 20000);
   }
 })();
 </script>
