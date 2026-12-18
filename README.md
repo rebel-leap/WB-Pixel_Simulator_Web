@@ -95,4 +95,4 @@ This is a research and educational simulation tool. It is not a medical device a
 ### Use of AI
 
 This project was developed with the assistance of AI tools: Claude, Qwen and DeepSeek, and possibly other AI tools.
-When using the platform or its results, please credit the author and link the repository. The "BibTeX citation" button generates a ready citation.
+When using the platform or its results, please credit the author and link the repository. The "BibTeX citation" button generates a ready citation; its `author` field is filled from the "Researcher" field of the session and is left empty if that field is empty, so add the author name you wish to cite.

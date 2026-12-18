@@ -118,7 +118,7 @@ function bibText(value) {
 
 export function bibtex(session, protocolId, fp) {
   const key = 'wbpixel_' + String(protocolId).replace(/[^A-Za-z0-9]+/g, '_');
-  const author = bibText(session.operator) || 'Abduljabbar, Mohammed Haider';
+  const author = bibText(session.operator);
   const inst = bibText(session.institution);
   const proto = bibText(session.protocol) || 'Subtractive colour characterisation';
   return [
