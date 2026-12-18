@@ -308,7 +308,7 @@ export function runValidation(api) {
     meshOk = false;
     meshDetail = String(e && e.message);
   }
-  add('G01', 'المجسم', 'عدد الطبقات صحيح وتحرير الموارد آمن التكرار', meshOk, meshDetail);
+  add('G01', 'المجسم', 'عدد صفائح المجسّم صحيح (بياض وتحكم ومعاينة) وتحرير الموارد آمن التكرار', meshOk, meshDetail);
 
   return out;
 }

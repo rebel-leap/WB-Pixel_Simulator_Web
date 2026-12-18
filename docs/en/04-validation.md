@@ -57,7 +57,7 @@ R01–R03 compare the simulator **with published reference values**. R04 is a se
 | ID | Test |
 |---|---|
 | S01 | Mean and standard deviation of [1, 2, 3, 4, 5] = 3 and √2 |
-| G01 | A 4×3 array builds 12 white, 12 black and 12 preview layers, and disposal is safe to repeat |
+| G01 | A 4×3 array builds 12 white sheets, 12 black sheets and 12 preview sheets (the preview is not a physical layer), and disposal is safe to repeat |
 
 ## Spectral model check (5 tests)
 

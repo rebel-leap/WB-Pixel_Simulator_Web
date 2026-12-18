@@ -4,7 +4,6 @@
 */
 
 export const LANG_KEY = 'wbp-lang';
-export const LANGS = Object.freeze(['en', 'ar']);
 
 function readLang() {
   try {
@@ -450,7 +449,7 @@ const EN = new Map(Object.entries({
   'إحداثيات الأبيض ضمن 0.001 من D65': 'White chromaticity within 0.001 of D65',
   'ذروة دالة المطابقة قرب 550 إلى 580 nm': 'Luminosity function peaks between 550 and 580 nm',
   'المتوسط والانحراف المعياري صحيحان': 'Mean and standard deviation are correct',
-  'عدد الطبقات صحيح وتحرير الموارد آمن التكرار': 'Layer count is correct and disposal is safe to repeat',
+  'عدد صفائح المجسّم صحيح (بياض وتحكم ومعاينة) وتحرير الموارد آمن التكرار': '3D sheet count is correct (white, control, preview) and disposal is safe to repeat',
   'مجموع ȳ في جداول CIE 1931 يطابق القيمة المرجعية': 'Sum of ȳ in the CIE 1931 tables matches the reference value',
   'الموضع الطيفي عند 520 و 700 nm يطابق CIE': 'Spectral locus at 520 and 700 nm matches CIE',
   'الإضاءة القياسية A من قانون بلانك تعطي xy المرجعي': 'Standard illuminant A from Planck’s law gives the reference xy',

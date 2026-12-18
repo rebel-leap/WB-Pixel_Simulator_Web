@@ -96,20 +96,3 @@ export function rgbToS(r, g, b) {
   }
   return bestS;
 }
-
-export function gridLevels() {
-  return GRID_STEPS + 1;
-}
-
-export function quantiseToGrid(S) {
-  return Math.round(clampS(S) * GRID_STEPS) / GRID_STEPS;
-}
-
-export function inkAmounts(S) {
-  const c = sToRgbFloat(S);
-  return {
-    yellow: 1 - c.b,
-    magenta: 1 - c.g,
-    cyan: 1 - c.r
-  };
-}

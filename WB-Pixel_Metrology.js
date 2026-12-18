@@ -89,18 +89,6 @@ export function xyzToLab(X, wp) {
   return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
 }
 
-export function labToXyz(lab, wp) {
-  const fy = (lab.L + 16) / 116;
-  const fx = fy + lab.a / 500;
-  const fz = fy - lab.b / 200;
-  function inv(t) {
-    const t3 = t * t * t;
-    return t3 > EPS ? t3 : (116 * t - 16) / KAPPA;
-  }
-  const Y = lab.L > 8 ? Math.pow(fy, 3) : lab.L / KAPPA;
-  return { X: inv(fx) * wp.X, Y: Y * wp.Y, Z: inv(fz) * wp.Z };
-}
-
 export function rgbFloatToLab(c, wp) {
   return xyzToLab(linearRgbToXyz({
     r: srgbToLinear(c.r),
@@ -492,10 +480,6 @@ export function absorbanceAt(nm, absorb, bands) {
     + absorb.green * gaussian(nm, bands.gPeak, bands.gFwhm)
     + absorb.blue * gaussian(nm, bands.bPeak, bands.bFwhm)
     + absorb.neutral);
-}
-
-export function transmittanceAt(nm, absorb, bands) {
-  return 1 - absorbanceAt(nm, absorb, bands);
 }
 
 export function spdFromMaterial(s, material, samples, source) {
