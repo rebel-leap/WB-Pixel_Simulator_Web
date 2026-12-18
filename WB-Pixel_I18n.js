@@ -39,8 +39,10 @@ const EN = new Map(Object.entries({
   'استيراد حالة جلسة…': 'Import session state…',
   'اختصارات لوحة المفاتيح': 'Keyboard shortcuts',
   '؟': '?',
-  'المستودع': 'Repository',
+  'مستودع الفكرة': 'Idea repository',
+  'مستودع الموقع': 'Site repository',
   'مستودع تقنية WB-Pixel على GitHub': 'WB-Pixel technology repository on GitHub',
+  'مستودع كود هذا الموقع على GitHub': 'Source code repository of this website on GitHub',
   'أوضاع المنصة': 'Platform sections',
 
   'القياس والمجسم': 'Measurement & 3D model',
