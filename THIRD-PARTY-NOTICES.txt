@@ -1,0 +1,63 @@
+THIRD-PARTY NOTICES / إشعارات الأطراف الثالثة
+WB-Pixel Simulator — Copyright (c) 2026 Mohammed Haider Abduljabbar
+
+This project contains or uses the following third-party material. Each keeps its own license.
+يحتوي هذا المشروع على المواد التالية من أطراف أخرى، ولكل منها ترخيصه الخاص.
+
+----------------------------------------------------------------------
+1. three.js and OrbitControls
+----------------------------------------------------------------------
+Files:     assets/three/three.core.js, three.module.min.js, OrbitControls.js
+Copyright: (c) 2010-2026 three.js authors
+License:   MIT License
+Full text: assets/three/LICENSE
+Source:    https://threejs.org / https://github.com/mrdoob/three.js
+Unmodified; the license notice inside the files is preserved.
+
+----------------------------------------------------------------------
+2. IBM Plex Sans Arabic and IBM Plex Mono (fonts)
+----------------------------------------------------------------------
+Files:     assets/fonts/IBM_Plex_Sans_Arabic/, assets/fonts/IBM_Plex_Mono/
+Copyright: (c) 2017 IBM Corp. with Reserved Font Name "Plex"
+License:   SIL Open Font License, Version 1.1
+Full text: assets/fonts/IBM_Plex_Sans_Arabic/OFL.txt and assets/fonts/IBM_Plex_Mono/OFL.txt
+Source:    https://github.com/IBM/plex
+The fonts are used unmodified and are not sold on their own.
+
+----------------------------------------------------------------------
+3. Logo
+----------------------------------------------------------------------
+File:      assets/images/logo.ico
+Copyright: (c) 2026 Mohammed Haider Abduljabbar
+License:   Creative Commons Attribution 4.0 International (CC BY 4.0)
+Full text: assets/images/logo.ico.LICENSE.txt
+
+----------------------------------------------------------------------
+4. Scientific data, standards and published methods
+----------------------------------------------------------------------
+The simulator implements published scientific data and methods. They are used
+for reference and cited in the documentation; the standards documents themselves
+are the property of their publishers and are NOT reproduced in this project.
+No endorsement by any of the organisations named below is stated or implied.
+
+- CIE 1931 2-degree standard observer colour-matching function values
+  (at 10 nm), CIE illuminant D65 / A / D50 chromaticities: published scientific
+  data of the CIE (International Commission on Illumination). The values were
+  entered into the code with AI assistance and are checked by the self-tests
+  R01-R03; they are not copied from a distributed file.
+- sRGB (IEC 61966-2-1) matrices and transfer function; ITU-R BT.1886 EOTF.
+- CIEDE2000: Sharma, Wu, Dalal (2005), implemented from the published formulas.
+- McCamy (1992) CCT approximation; Kim et al. (2002) Planckian locus
+  approximation; Planck's law.
+- Levenberg-Marquardt and Nelder-Mead optimisation methods.
+- WCAG 2.x contrast ratio formula.
+
+Names such as CIE, IEC, ISO, ITU, sRGB, WCAG, IBM Plex, three.js and Creative
+Commons are trademarks or names of their respective owners and are used only to
+identify the material or standard concerned.
+
+----------------------------------------------------------------------
+5. The WB-Pixel concept
+----------------------------------------------------------------------
+The WB-Pixel concept and its white paper: https://github.com/rebel-leap/WB-Pixel
+Author: Mohammed Haider Abduljabbar.

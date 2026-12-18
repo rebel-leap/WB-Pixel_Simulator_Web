@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2026 Mohammed Haider Abduljabbar
+  Licensed under the MIT License. See CODE-LICENSE.txt for details.
+-->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<script>
+(function () {
+  var l = 'en';
+  try { l = localStorage.getItem('wbp-lang') === 'ar' ? 'ar' : 'en'; } catch (e) { l = 'en'; }
+  var r = document.documentElement;
+  r.lang = l;
+  r.dir = l === 'ar' ? 'rtl' : 'ltr';
+  if (l === 'en') {
+    r.classList.add('i18n-pending');
+    setTimeout(function () { r.classList.remove('i18n-pending'); }, 2500);
+  }
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F4F6FA">
+<meta name="description" content="WB-Pixel Research Console — منصة قياس ومعايرة وتحقق لتقنية العرض بالطرح اللوني من القاعدة البيضاء">
+<meta name="author" content="Mohammed Haider Abduljabbar">
+<title>WB-Pixel Research Console — منصة القياس والتحقق</title>
+<link id="favicon" rel="icon" type="image/x-icon" href="assets/images/logo.ico">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./assets/three/three.module.min.js",
+    "three/addons/controls/OrbitControls.js": "./assets/three/OrbitControls.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-mark" id="brand-mark"><img src="assets/images/logo.ico" width="36" height="36" alt="WB-Pixel"></span>
+      <span class="brand-text"><b>WB·Pixel</b><i>Research Console</i></span>
+    </div>
+    <span class="proto mono" id="chip-protocol">WBP-2026-0001</span>
+    <div class="topbar-status">
+      <span class="pill" id="chip-levels">801 مستوى</span>
+      <span class="pill" id="chip-de">ΔE₀₀ —</span>
+      <span class="pill" id="chip-validation">التحقق: لم يُشغَّل</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-help" class="btn ghost" type="button">؟ دليل البدء</button>
+      <button id="btn-validate" class="btn primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"></path></svg>
+        تشغيل التحقق
+      </button>
+      <button id="btn-report" class="btn ghost" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4.5 4.5v12.5H6z"></path><path d="M14 3.5V8h4.5"></path><path d="M9 12h6M9 15.5h6"></path></svg>
+        تقرير المختبر
+      </button>
+      <div class="menu-wrap">
+        <button id="btn-export-menu" class="btn ghost" type="button" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v10.5"></path><path d="m7.5 10 4.5 4.5 4.5-4.5"></path><path d="M4.5 19.5h15"></path></svg>
+          تصدير
+        </button>
+        <div id="export-menu" class="menu hidden">
+          <button type="button" data-export="state">حالة الجلسة كاملة (JSON)</button>
+          <button type="button" data-export="protocol">نتائج البروتوكول (CSV)</button>
+          <button type="button" data-export="spectrum">منحنى الطيف (CSV)</button>
+          <button type="button" data-export="audit">سجل التدقيق (CSV)</button>
+          <button type="button" data-export="validation">نتائج التحقق (JSON)</button>
+          <button type="button" data-export="scene">لقطة المجسم (PNG)</button>
+          <button type="button" data-export="figures">رسوم التحليل (SVG)</button>
+          <button type="button" data-export="bibtex">استشهاد BibTeX</button>
+          <hr>
+          <button type="button" data-export="import">استيراد حالة جلسة…</button>
+        </div>
+      </div>
+      <button id="btn-shortcuts" class="btn icon ghost" type="button" title="اختصارات لوحة المفاتيح" aria-label="اختصارات لوحة المفاتيح">؟</button>
+      <a id="btn-repo" class="btn ghost" href="https://github.com/rebel-leap/WB-Pixel" target="_blank" rel="noopener noreferrer" title="مستودع تقنية WB-Pixel على GitHub">المستودع</a>
+      <button id="btn-lang" class="btn ghost lang-btn" type="button" data-no-i18n>العربية</button>
+      <input id="import-input" type="file" accept="application/json,.json" class="hidden" aria-label="استيراد حالة جلسة">
+    </div>
+  </header>
+
+  <div id="body">
+
+    <aside id="sidebar">
+      <nav class="modes" id="modes" data-active="0" aria-label="أوضاع المنصة">
+        <span class="modes-ind" aria-hidden="true"></span>
+        <button id="btn-mode-3d" class="mode active" type="button"><em class="mono">01</em><span>القياس والمجسم</span></button>
+        <button id="btn-mode-analysis" class="mode" type="button"><em class="mono">02</em><span>التحليل الطيفي</span></button>
+        <button id="btn-mode-studio" class="mode" type="button"><em class="mono">03</em><span>مصفوفة العيّنات</span></button>
+        <button id="btn-mode-image" class="mode" type="button"><em class="mono">04</em><span>تحليل صورة</span></button>
+        <button id="btn-mode-protocol" class="mode" type="button"><em class="mono">05</em><span>بروتوكول القياس</span></button>
+        <button id="btn-mode-validation" class="mode" type="button"><em class="mono">06</em><span>التحقق والتدقيق</span></button>
+      </nav>
+
+      <div class="rail">
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-blue"></i><h2>العيّنة قيد القياس</h2><span class="tag mono">S</span></div>
+          <div class="card">
+            <div class="big"><output id="s-value" class="mono">0.420000</output><span class="unit mono">S ∈ [0,1]</span></div>
+            <input id="s-slider" class="rng spectrum" type="range" min="0" max="1000000" step="1" value="420000" aria-label="شدة الأسود">
+            <div class="scale"><i id="s-marker"></i></div>
+            <div class="ticks mono"><span>0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1</span></div>
+            <div class="row">
+              <label for="s-number">قيمة خام</label>
+              <input id="s-number" class="num mono" type="number" min="0" max="1000000" step="1" value="420000">
+            </div>
+            <div id="s-presets" class="swatches">
+              <button type="button" data-s="0" style="--c:#ffffff" title="S=0.000 · أبيض" aria-label="S صفر"></button>
+              <button type="button" data-s="0.1" style="--c:#ffff00" title="S=0.100 · أصفر" aria-label="S عشرة بالمئة"></button>
+              <button type="button" data-s="0.2" style="--c:#ffa500" title="S=0.200 · برتقالي" aria-label="S عشرون بالمئة"></button>
+              <button type="button" data-s="0.3" style="--c:#ff0000" title="S=0.300 · أحمر" aria-label="S ثلاثون بالمئة"></button>
+              <button type="button" data-s="0.4" style="--c:#9400d3" title="S=0.400 · بنفسجي" aria-label="S أربعون بالمئة"></button>
+              <button type="button" data-s="0.5" style="--c:#0000ff" title="S=0.500 · أزرق" aria-label="S خمسون بالمئة"></button>
+              <button type="button" data-s="0.6" style="--c:#00ff00" title="S=0.600 · أخضر" aria-label="S ستون بالمئة"></button>
+              <button type="button" data-s="0.7" style="--c:#00ffff" title="S=0.700 · سماوي" aria-label="S سبعون بالمئة"></button>
+              <button type="button" data-s="1" style="--c:#000000" title="S=1.000 · أسود" aria-label="S مئة بالمئة"></button>
+            </div>
+            <div class="specimen-line">
+              <span class="swatch-lg" id="spec-swatch" title="الناتج الفيزيائي"></span>
+              <span class="swatch-target" id="spec-target" title="هدف الورقة"></span>
+              <div class="mono tiny-block"><b id="spec-rgb">RGB(118, 0, 220)</b><i id="spec-hex">#7600DC</i></div>
+              <span class="gate" id="spec-gate">—</span>
+            </div>
+          </div>
+
+          <div class="group-head"><i class="dot d-cyan"></i><h2>بنية البكسل</h2><span class="tag mono">2 LAYERS</span></div>
+          <div class="card">
+            <ul class="layers">
+              <li><i class="ly" style="background:#ffffff"></i><div><b>طبقة البياض الشامل</b><span>مصدر ضوء أبيض كامل الطيف</span></div><em class="mono">01</em></li>
+              <li><i class="ly ly-black" id="layer-black-swatch"></i><div><b>طبقة التحكم الأسود</b><span>امتصاصها يتغيّر كهربائياً بـ S</span></div><em class="mono">02</em></li>
+              <li><i class="ly" id="layer-result-swatch"></i><div><b>معاينة الناتج</b><span>تمثيل بصري — ليست طبقة فيزيائية</span></div><em class="mono">◈</em></li>
+            </ul>
+            <div class="ctl">
+              <div class="ctl-head"><label for="v-explode">تباعد الطبقات</label><output id="v-explode-v" class="mono">0.000</output></div>
+              <input id="v-explode" class="rng blue" type="range" min="0" max="0.8" step="0.01" value="0">
+              <p class="note">القيمة 0 = الطبقتان ملتصقتان كما في تصميم الطبقتين في الورقة. ارفعها لفصلهما وفحص كل واحدة.</p>
+            </div>
+            <label class="sw" for="v-result"><span>إظهار معاينة الناتج</span><input id="v-result" type="checkbox" checked><i></i></label>
+            <label class="sw" for="v-base"><span>البياض الشامل فقط</span><input id="v-base" type="checkbox"><i></i></label>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-cyan"></i><h2>المعايرة والقياس الضوئي</h2><span class="tag mono">CIE</span></div>
+          <div class="card">
+            <div class="row">
+              <label for="sel-white">نقطة البيضاء</label>
+              <select id="sel-white" class="sel">
+                <option value="D65">D65 · 6504K</option>
+                <option value="D50">D50 · 5003K</option>
+                <option value="D93">D93 · 9305K</option>
+                <option value="C">C · 6774K</option>
+                <option value="A">A · 2856K</option>
+              </select>
+            </div>
+            <div class="row">
+              <label for="sel-eotf">ترميز ألوان الهدف (EOTF)</label>
+              <select id="sel-eotf" class="sel">
+                <option value="srgb">sRGB (IEC 61966-2-1)</option>
+                <option value="gamma22">γ 2.2</option>
+                <option value="gamma24">γ 2.4</option>
+                <option value="bt1886">BT.1886</option>
+                <option value="linear">خطّي</option>
+              </select>
+            </div>
+            <div class="ctl"><div class="ctl-head"><label for="opt-peak">ذروة الإضاءة</label><output id="opt-peak-v" class="mono">400 cd/m²</output></div><input id="opt-peak" class="rng cyan" type="range" min="80" max="1600" step="10" value="400"></div>
+            <div class="ctl"><div class="ctl-head"><label for="opt-black">مستوى الأسود</label><output id="opt-black-v" class="mono">0.000 cd/m²</output></div><input id="opt-black" class="rng ink" type="range" min="0" max="2" step="0.005" value="0"></div>
+            <div class="ctl"><div class="ctl-head"><label for="opt-ambient">إضاءة محيطة</label><output id="opt-ambient-v" class="mono">50 lx</output></div><input id="opt-ambient" class="rng amber" type="range" min="0" max="1000" step="5" value="50"></div>
+            <div class="ctl"><div class="ctl-head"><label for="opt-flare">معامل الانعكاس R</label><output id="opt-flare-v" class="mono">0.005</output></div><input id="opt-flare" class="rng amber" type="range" min="0" max="0.05" step="0.001" value="0.005"></div>
+            <div class="sub">انحراف المادة عن الامتصاص المطلوب (كسب / إزاحة)</div>
+            <p class="note">يحاكي مادة حقيقية لا تبلغ الامتصاص المطلوب تماماً. 1 و 0 = مادة مثالية.</p>
+            <div class="cal-grid">
+              <span class="cal-lbl mono">R</span>
+              <input id="cal-gr" class="num mono" type="number" min="0.5" max="1.5" step="0.005" value="1" aria-label="كسب امتصاص الأحمر">
+              <input id="cal-or" class="num mono" type="number" min="-0.2" max="0.2" step="0.002" value="0" aria-label="إزاحة امتصاص الأحمر">
+              <span class="cal-lbl mono">G</span>
+              <input id="cal-gg" class="num mono" type="number" min="0.5" max="1.5" step="0.005" value="1" aria-label="كسب امتصاص الأخضر">
+              <input id="cal-og" class="num mono" type="number" min="-0.2" max="0.2" step="0.002" value="0" aria-label="إزاحة امتصاص الأخضر">
+              <span class="cal-lbl mono">B</span>
+              <input id="cal-gb" class="num mono" type="number" min="0.5" max="1.5" step="0.005" value="1" aria-label="كسب امتصاص الأزرق">
+              <input id="cal-ob" class="num mono" type="number" min="-0.2" max="0.2" step="0.002" value="0" aria-label="إزاحة امتصاص الأزرق">
+            </div>
+            <div class="btn-row">
+              <button id="btn-cal-reset" class="btn ghost sm" type="button">تصفير الانحراف</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-violet"></i><h2>نطاقات الامتصاص الطيفي</h2><span class="tag mono">A(λ,S)</span></div>
+          <div class="card">
+            <p class="note">I_out(λ) = I_in(λ) × [1 − A(λ,S)] — منحنى امتصاص الطبقة السوداء الواحدة مكوّن من ثلاثة نطاقات (أحمر، أخضر، أزرق) وتعتيم عام. لكل قيمة S يحسب المحاكي أقوى امتصاص ممكن في كل نطاق (من 0 إلى 100%) ليقترب الضوء الخارج من لون الورقة.</p>
+            <div class="ctl"><div class="ctl-head"><label for="em-rp">ذروة امتصاص الأحمر</label><output id="em-rp-v" class="mono">645 nm</output></div><input id="em-rp" class="rng red" type="range" min="560" max="700" step="1" value="645"></div>
+            <div class="ctl"><div class="ctl-head"><label for="em-rw">عرض امتصاص الأحمر</label><output id="em-rw-v" class="mono">110 nm</output></div><input id="em-rw" class="rng red" type="range" min="40" max="260" step="5" value="110"></div>
+            <div class="ctl"><div class="ctl-head"><label for="em-gp">ذروة امتصاص الأخضر</label><output id="em-gp-v" class="mono">534 nm</output></div><input id="em-gp" class="rng green" type="range" min="490" max="600" step="1" value="534"></div>
+            <div class="ctl"><div class="ctl-head"><label for="em-gw">عرض امتصاص الأخضر</label><output id="em-gw-v" class="mono">95 nm</output></div><input id="em-gw" class="rng green" type="range" min="40" max="260" step="5" value="95"></div>
+            <div class="ctl"><div class="ctl-head"><label for="em-bp">ذروة امتصاص الأزرق</label><output id="em-bp-v" class="mono">446 nm</output></div><input id="em-bp" class="rng blue" type="range" min="400" max="500" step="1" value="446"></div>
+            <div class="ctl"><div class="ctl-head"><label for="em-bw">عرض امتصاص الأزرق</label><output id="em-bw-v" class="mono">79 nm</output></div><input id="em-bw" class="rng blue" type="range" min="40" max="260" step="5" value="79"></div>
+            <div class="btn-row">
+              <button id="btn-em-optimize" class="btn primary sm" type="button">إيجاد أفضل نطاقات لألوان الورقة</button>
+              <button id="btn-em-reset" class="btn ghost sm" type="button">استعادة النطاقات المرجعية</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-amber"></i><h2>بيانات مقاسة</h2><span class="tag mono">CSV</span></div>
+          <div class="card">
+            <p class="note">لمحاكاة مادة حقيقية بدل النموذج النظري: استورد طيف مصدر أبيض مقاس بمطياف، أو طيف امتصاص مادة مقاس عند عدة مستويات S. صيغة الملفات في docs/ar/06-for-labs.md.</p>
+            <div class="measured-row">
+              <span class="measured-label">طيف المصدر الأبيض</span>
+              <b class="measured-state" id="src-state">نموذج غاوسي معاير على D65</b>
+            </div>
+            <div class="btn-row">
+              <button id="btn-src-import" class="btn ghost sm" type="button">استيراد طيف المصدر (CSV)</button>
+              <button id="btn-src-clear" class="btn ghost sm" type="button">إزالة</button>
+            </div>
+            <div class="measured-row">
+              <span class="measured-label">طيف امتصاص المادة</span>
+              <b class="measured-state" id="mat-state">نطاقات غاوسية محلولة لكل S</b>
+            </div>
+            <div class="btn-row">
+              <button id="btn-mat-import" class="btn ghost sm" type="button">استيراد طيف المادة (CSV)</button>
+              <button id="btn-mat-clear" class="btn ghost sm" type="button">إزالة</button>
+            </div>
+            <input id="src-input" type="file" accept=".csv,text/csv,text/plain" class="hidden" aria-label="استيراد طيف المصدر الأبيض">
+            <input id="mat-input" type="file" accept=".csv,text/csv,text/plain" class="hidden" aria-label="استيراد طيف امتصاص المادة">
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-blue"></i><h2>العارض ثلاثي الأبعاد</h2><span class="tag mono">3D</span></div>
+          <div class="card">
+            <div class="ctl"><div class="ctl-head"><label for="v-speed">سرعة الدوران</label><output id="v-speed-v" class="mono">1.2</output></div><input id="v-speed" class="rng cyan" type="range" min="0" max="4" step="0.1" value="1.2"></div>
+            <div class="ctl"><div class="ctl-head"><label for="v-light">شدّة الإضاءة</label><output id="v-light-v" class="mono">2.0</output></div><input id="v-light" class="rng amber" type="range" min="0.4" max="3.2" step="0.1" value="2"></div>
+            <label class="sw" for="v-rotate"><span>دوران تلقائي</span><input id="v-rotate" type="checkbox" checked><i></i></label>
+            <label class="sw" for="v-guides"><span>حلقة القياس والمقياس</span><input id="v-guides" type="checkbox" checked><i></i></label>
+            <label class="sw" for="v-wire"><span>عرض شبكي (Wireframe)</span><input id="v-wire" type="checkbox"><i></i></label>
+            <div class="btn-row">
+              <button id="btn-camera-reset" class="btn ghost sm" type="button">إعادة الكاميرا</button>
+              <button id="btn-scene-png" class="btn ghost sm" type="button">لقطة PNG</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-magenta"></i><h2>معايير التحليل</h2><span class="tag mono">ΔE</span></div>
+          <div class="card">
+            <div class="row">
+              <label for="sel-de">مقياس الفرق اللوني</label>
+              <select id="sel-de" class="sel">
+                <option value="2000">CIEDE2000</option>
+                <option value="76">CIE76 (ΔE*ab)</option>
+              </select>
+            </div>
+            <div class="ctl"><div class="ctl-head"><label for="an-tol">حدّ القبول ΔE</label><output id="an-tol-v" class="mono">2.00</output></div><input id="an-tol" class="rng magenta" type="range" min="0.2" max="6" step="0.1" value="2"></div>
+            <div class="ctl"><div class="ctl-head"><label for="an-n">عدد عيّنات المسح</label><output id="an-n-v" class="mono">41</output></div><input id="an-n" class="rng cyan" type="range" min="9" max="201" step="4" value="41"></div>
+            <div class="ctl"><div class="ctl-head"><label for="an-spd">دقّة الطيف</label><output id="an-spd-v" class="mono">81 عيّنة</output></div><input id="an-spd" class="rng violet" type="range" min="41" max="201" step="10" value="81"></div>
+            <div class="row">
+              <label for="an-seed">بذرة العشوائية</label>
+              <input id="an-seed" class="num mono" type="number" min="1" max="999999" step="1" value="20260">
+            </div>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-amber"></i><h2>عيّنة تصويرية</h2><span class="tag mono">IMG</span></div>
+          <div class="card">
+            <button id="btn-open-image" class="btn primary sm wide" type="button">فتح صورة مرجعية</button>
+            <input id="file-input" type="file" accept="image/*" class="hidden" aria-label="فتح صورة مرجعية">
+            <div class="seg3" id="img-mode">
+              <button type="button" data-m="reference">المرجع</button>
+              <button type="button" data-m="reproduced" class="on">المُعاد بناؤه</button>
+              <button type="button" data-m="delta">خريطة ΔE</button>
+            </div>
+            <div class="thumb">
+              <canvas id="image-thumb" width="528" height="300">مصغّرة العيّنة</canvas>
+              <span id="thumb-empty">لا توجد عيّنة</span>
+            </div>
+            <button id="btn-image-csv" class="btn ghost sm wide" type="button" disabled>تصدير ملخّص القياس (CSV)</button>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><i class="dot d-green"></i><h2>الجلسة والتوثيق</h2><span class="tag mono">GLP</span></div>
+          <div class="card">
+            <div class="row"><label for="f-operator">الباحث</label><input id="f-operator" class="txt" type="text" value="" placeholder="اسمك أو تُترك فارغة" maxlength="60"></div>
+            <div class="row"><label for="f-institution">الجهة</label><input id="f-institution" class="txt" type="text" value="" placeholder="مختبرك أو تُترك فارغة" maxlength="80"></div>
+            <div class="row"><label for="f-protocol">اسم البروتوكول</label><input id="f-protocol" class="txt" type="text" value="توصيف الطرح اللوني" maxlength="80"></div>
+            <button id="btn-change-dims" class="btn ghost sm wide hidden" type="button">تغيير أبعاد المصفوفة</button>
+            <button id="btn-session-reset" class="btn danger sm wide" type="button">جلسة جديدة (مسح الحالة)</button>
+            <p class="note">لا تُنسب أي هوية تلقائياً: الحقول فارغة حتى تكتبها بنفسك، وتُحفَظ الجلسة محلياً في هذا المتصفح فقط.</p>
+          </div>
+        </section>
+
+      </div>
+
+      <footer class="rail-foot">
+        <div class="spectrum-line"></div>
+        <p>© 2026 Mohammed Haider Abduljabbar</p>
+        <p class="mono">MIT · SCHEMA wb-pixel/1.0 · BUILD 2026.12</p>
+      </footer>
+    </aside>
+
+    <main id="viewport">
+
+      <div id="view-3d" class="view">
+        <div class="view-head">
+          <div class="vh-title"><i class="dot d-blue"></i><h1>القياس والمجسم</h1></div>
+          <p class="vh-sub">طبقتان ملتصقتان: البياض الشامل مصدر ضوء أبيض كامل الطيف، وفوقه طبقة التحكم السوداء التي تمتص الأطوال غير المرغوبة حسب S، فيبقى اللون المطلوب.</p>
+          <div class="vh-actions">
+            <span class="pill mono" id="hud-dims">1 × 1</span>
+            <button id="btn-goto-analysis" class="btn ghost sm" type="button">فتح التحليل الطيفي</button>
+          </div>
+        </div>
+        <div class="stage-row">
+          <div id="stage-3d" class="lightbox">
+            <canvas id="canvas-3d">متصفحك لا يدعم عنصر canvas.</canvas>
+            <div class="tag-tl mono"><span>SPECIMEN</span><b id="hud-s">S 0.420000</b></div>
+            <div class="tag-br mono"><span>◈ معاينة الناتج</span><span>02 التحكم الأسود</span><span>01 البياض الشامل</span></div>
+            <div class="tag-bl"><i id="hud-dot"></i><div><b class="mono" id="hud-rgb">RGB(118, 0, 220)</b><span class="mono" id="hud-lab">L* 36.1 · a* 75.1 · b* −81.4</span></div></div>
+            <div class="hint" id="hint-3d">اسحب للتدوير · مرّر للتقريب · نقرة مزدوجة لإعادة الكاميرا</div>
+            <div id="gl-fallback" class="fallback hidden">
+              <h3>WebGL غير متاح</h3>
+              <p>العارض ثلاثي الأبعاد معطّل في هذا المتصفح. جميع القياسات والتحليل والبروتوكولات تعمل بشكل كامل.</p>
+            </div>
+          </div>
+          <div class="metrics" id="metric-grid">
+            <div class="metric"><span>لون الضوء الخارج</span><b class="mono" id="m-lab">—</b><i>CIE L*a*b*</i></div>
+            <div class="metric"><span>البعد عن لون الورقة</span><b class="mono" id="m-de">—</b><i id="m-de-sub">ΔE₀₀</i></div>
+            <div class="metric"><span>الإضاءة الخارجة</span><b class="mono" id="m-nits">—</b><i>cd/m²</i></div>
+            <div class="metric"><span>النفاذية الضوئية</span><b class="mono" id="m-y">—</b><i>Y = نسبة الضوء المرئي الخارج</i></div>
+            <div class="metric"><span>التباين</span><b class="mono" id="m-contrast">—</b><i>WCAG 2.x</i></div>
+            <div class="metric"><span>النفاذية الاسمية</span><b class="mono" id="m-trans">—</b><i>T = 1 − S</i></div>
+            <div class="metric"><span>متوسط النفاذية الطيفية</span><b class="mono" id="m-mtrans">—</b><i>mean T(λ)</i></div>
+            <div class="metric"><span>الكثافة البصرية</span><b class="mono" id="m-od">—</b><i>OD = −log₁₀Y</i></div>
+            <div class="metric"><span>ما تمتصه الطبقة السوداء</span><b class="mono" id="m-inks">—</b><i>أحمر / أخضر / أزرق / عام</i></div>
+            <div class="metric"><span>درجة اللون المرتبطة</span><b class="mono" id="m-cct">—</b><i>CCT · McCamy</i></div>
+            <div class="metric"><span>الطول الموجي السائد</span><b class="mono" id="m-dom">—</b><i>λd</i></div>
+            <div class="metric"><span>نقاء الإثارة</span><b class="mono" id="m-purity">—</b><i>pe</i></div>
+            <div class="metric"><span>الإحداثيات xy</span><b class="mono" id="m-xy">—</b><i>CIE 1931</i></div>
+            <div class="metric"><span>خطأ التكميم</span><b class="mono" id="m-quant">—</b><i>ΔE لأقرب مستوى</i></div>
+          </div>
+        </div>
+        <div class="figure wide">
+          <div class="fig-head">
+            <h3>الطيف: الداخل والناتج والامتصاصية</h3>
+            <span class="mono">380–780 nm</span>
+            <div class="fig-actions">
+              <button class="btn ghost xs" type="button" data-chart="spark" data-fmt="png">PNG</button>
+              <button class="btn ghost xs" type="button" data-chart="spark" data-fmt="svg">SVG</button>
+            </div>
+          </div>
+          <div class="fig-body short"><canvas id="chart-spark">رسم الطيف</canvas></div>
+        </div>
+      </div>
+
+      <div id="view-analysis" class="view hidden">
+        <div class="view-head">
+          <div class="vh-title"><i class="dot d-violet"></i><h1>التحليل الطيفي واللوني</h1></div>
+          <p class="vh-sub">أربعة رسوم قابلة للتصدير المتجهي. تُحدَّث فوراً مع كل تغيير في العيّنة أو المعايرة أو نطاقات الامتصاص.</p>
+          <div class="vh-actions"><button id="btn-all-svg" class="btn ghost sm" type="button">تصدير كل الرسوم (SVG)</button></div>
+        </div>
+        <div class="fig-grid">
+          <div class="figure">
+            <div class="fig-head"><h3>الطيف والامتصاصية</h3><span class="mono">I_out = I_in·(1−A)</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="spd" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="spd" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-spd">رسم الطيف</canvas></div>
+            <p class="fig-note">الأبيض الداخل I_in معاير على D65، والضوء الخارج I_out هو I_in × [1 − A(λ,S)]. الخط الوردي هو امتصاص الطبقة السوداء عند S الحالية.</p>
+          </div>
+          <div class="figure">
+            <div class="fig-head"><h3>دالة النقل S → الإضاءة</h3><span class="mono">cd/m²</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="transfer" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="transfer" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-transfer">رسم دالة النقل</canvas></div>
+            <p class="fig-note">إضاءة الضوء الخارج فيزيائياً مقابل إضاءة لون الورقة المستهدف، بعد مستوى الأسود والوهج المحيط.</p>
+          </div>
+          <div class="figure">
+            <div class="fig-head"><h3>مخطط CIE 1931</h3><span class="mono">x, y</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="cie" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="cie" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-cie">مخطط CIE</canvas></div>
+            <p class="fig-note">مسار ألوان الورقة مقابل مسار الضوء الخارج فعلاً — الفارق بينهما هو ما لا تستطيع نطاقات الامتصاص الحالية تحقيقه.</p>
+          </div>
+          <div class="figure">
+            <div class="fig-head"><h3>الخطوة الإدراكية عبر المدى</h3><span class="mono">ΔE</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="steps" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="steps" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-steps">رسم الخطوة الإدراكية</canvas></div>
+            <p class="fig-note">النطاق المظلل يمثل خطوة إدراكية مقبولة (0.5 – 2.0) بين مستويين متتاليين.</p>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="tc-head"><h3>ملخّص إحصائي للمسح</h3><span class="mono" id="analysis-n">41 عيّنة</span></div>
+          <div class="tc-body" id="analysis-summary"></div>
+        </div>
+      </div>
+
+      <div id="studio-setup" class="view hidden">
+        <div class="setup-wrap">
+          <div class="setup-card">
+            <span class="kicker mono">03 / SAMPLE ARRAY</span>
+            <h2>مصفوفة عيّنات جديدة</h2>
+            <p>ابنِ مصفوفة بكسلات بقيم S محددة، ثم صدّرها كبيانات خام أو كصورة. كل بكسل يُبنى بطبقتين ملتصقتين.</p>
+            <div class="dims">
+              <div class="dim"><label for="input-width">العرض</label><input id="input-width" class="mono" type="number" min="2" max="64" value="16"></div>
+              <span class="x mono">×</span>
+              <div class="dim"><label for="input-height">الارتفاع</label><input id="input-height" class="mono" type="number" min="2" max="64" value="16"></div>
+            </div>
+            <div id="setup-presets" class="chips">
+              <button type="button" data-size="8">8×8</button>
+              <button type="button" data-size="16" class="on">16×16</button>
+              <button type="button" data-size="24">24×24</button>
+              <button type="button" data-size="32">32×32</button>
+              <button type="button" data-size="48">48×48</button>
+              <button type="button" data-size="64">64×64</button>
+            </div>
+            <p id="setup-count" class="mono count">256 عيّنة · 512 طبقة</p>
+            <p id="setup-error" class="err hidden">الأبعاد يجب أن تكون أعداداً صحيحة بين 2 و 64.</p>
+            <button id="btn-start-studio" class="btn primary lg wide" type="button">إنشاء المصفوفة</button>
+            <div class="spectrum-line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="studio-view" class="view hidden">
+        <div class="toolbar">
+          <div class="tgroup">
+            <button id="btn-brush" class="tool on" type="button" title="فرشاة (B)" aria-label="فرشاة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19z"></path><path d="m13.5 6.5 3 3"></path></svg></button>
+            <button id="btn-eraser" class="tool" type="button" title="ممحاة (E)" aria-label="ممحاة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 20H8.5l-4-4a2 2 0 0 1 0-2.8l8.7-8.7a2 2 0 0 1 2.8 0l4.5 4.5a2 2 0 0 1 0 2.8L13 19.3"></path><path d="m7 11 6 6"></path></svg></button>
+            <button id="btn-fill" class="tool" type="button" title="تعبئة الكل" aria-label="تعبئة الكل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 5 10l6.5 6.5a2 2 0 0 0 2.8 0L19 12z"></path><path d="M5 10h13"></path></svg></button>
+            <button id="btn-gradient" class="tool" type="button" title="تدرّج مرجعي" aria-label="تدرّج مرجعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12"></path></svg></button>
+          </div>
+          <span class="tsep"></span>
+          <div class="tgroup">
+            <button id="btn-undo" class="tool" type="button" title="تراجع (Ctrl+Z)" aria-label="تراجع" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 5 3 10l5 5"></path><path d="M3 10h11a6 6 0 0 1 6 6v3"></path></svg></button>
+            <button id="btn-redo" class="tool" type="button" title="إعادة (Ctrl+Y)" aria-label="إعادة" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 5 5 5-5 5"></path><path d="M21 10H10a6 6 0 0 0-6 6v3"></path></svg></button>
+            <button id="btn-clear" class="tool danger" type="button" title="مسح المصفوفة" aria-label="مسح المصفوفة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 7h15"></path><path d="M9.5 7V5.4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"></path><path d="m6.5 7 .9 12.5h9.2L17.5 7"></path></svg></button>
+          </div>
+          <span class="tsep"></span>
+          <div class="tslider">
+            <label for="toolbar-s-slider" class="mono">S</label>
+            <input id="toolbar-s-slider" class="rng spectrum compact" type="range" min="0" max="1000000" step="1" value="300000">
+            <output id="toolbar-s-value" class="mono">0.300</output>
+          </div>
+          <span class="tsep"></span>
+          <div class="tgroup">
+            <button id="btn-brush-minus" class="tool txt" type="button" title="تصغير الفرشاة" aria-label="تصغير الفرشاة">−</button>
+            <span class="tool-val mono" id="brush-size-value">1</span>
+            <button id="btn-brush-plus" class="tool txt" type="button" title="تكبير الفرشاة" aria-label="تكبير الفرشاة">+</button>
+          </div>
+          <span class="tsep"></span>
+          <div class="tgroup">
+            <button id="btn-grid-toggle" class="tool on" type="button" title="خطوط الشبكة (G)" aria-label="خطوط الشبكة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="2"></rect><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"></path></svg></button>
+            <button id="btn-toolbar-dims" class="tool" type="button" title="تغيير الأبعاد" aria-label="تغيير الأبعاد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5"></path><path d="M20 15v5h-5"></path><path d="m4 4 6 6"></path><path d="m20 20-6-6"></path></svg></button>
+            <button id="btn-array-csv" class="tool" type="button" title="تصدير CSV" aria-label="تصدير CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4.5 4.5v12.5H6z"></path><path d="M14 3.5V8h4.5"></path></svg></button>
+            <button id="btn-array-png" class="tool" type="button" title="تصدير PNG" aria-label="تصدير PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="15" rx="2"></rect><path d="m4.5 17.5 4.8-4.6 3 2.8 3.4-3.3 4.3 4"></path></svg></button>
+          </div>
+        </div>
+        <div class="array-body">
+          <div id="canvas-2d-wrap" class="lightbox board"><canvas id="canvas-2d">لوحة الرسم</canvas></div>
+          <aside class="twin">
+            <div class="twin-head"><i class="pulse"></i><span>التوأم ثلاثي الأبعاد</span><b class="mono" id="preview-dims">16×16</b></div>
+            <div id="preview-canvas-wrap" class="twin-stage"><canvas id="studio-3d-canvas">المعاينة ثلاثية الأبعاد</canvas></div>
+            <div class="twin-stats" id="array-stats"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="image-view" class="view hidden">
+        <div class="view-head">
+          <div class="vh-title"><i class="dot d-amber"></i><h1>تحليل صورة مرجعية</h1></div>
+          <p class="vh-sub">إعادة بناء كل بكسل بأقرب مستوى من 801، ثم قياس الفرق اللوني بكسل-ببكسل مقابل المرجع.</p>
+          <div class="vh-actions">
+            <span class="pill mono" id="img-dims">—</span>
+            <button id="btn-open-image-2" class="btn ghost sm" type="button">فتح صورة</button>
+            <button id="btn-image-png" class="btn ghost sm" type="button" disabled>تصدير PNG</button>
+          </div>
+        </div>
+        <div class="image-body">
+          <div id="image-stage" class="lightbox plate">
+            <canvas id="image-canvas-2d" class="hidden">الصورة المُعاد بناؤها</canvas>
+            <div id="image-empty" class="drop">
+              <div class="drop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="15" rx="3"></rect><circle cx="8.8" cy="9.8" r="1.7"></circle><path d="m4.5 17.5 4.8-4.6 3 2.8 3.4-3.3 4.3 4"></path></svg></div>
+              <h3>أفلت صورة مرجعية هنا</h3>
+              <p>PNG · JPG · WEBP — تُخفَّض الأبعاد إلى 800 بكسل كحد أقصى. لا تغادر الصورة هذا الجهاز.</p>
+              <button id="btn-open-image-3" class="btn primary" type="button">اختيار ملف</button>
+            </div>
+            <div id="image-progress" class="progress hidden">
+              <div class="spinner"></div>
+              <b class="mono" id="progress-text">0%</b>
+              <div class="track"><div id="progress-fill"></div></div>
+              <span>يجري قياس الفرق اللوني لكل بكسل…</span>
+              <button id="btn-cancel-image" class="btn ghost sm" type="button">إلغاء</button>
+            </div>
+          </div>
+          <aside class="image-rail">
+            <div class="table-card">
+              <div class="tc-head"><h3>نتائج القياس</h3></div>
+              <div class="tc-body" id="image-stats"></div>
+            </div>
+            <div class="figure">
+              <div class="fig-head"><h3>توزيع ΔE</h3><span class="mono">0 – 10</span></div>
+              <div class="fig-body short"><canvas id="chart-image-hist">مدرج تكراري</canvas></div>
+            </div>
+            <div class="colorbar"><span class="mono">0</span><i></i><span class="mono">10 ΔE</span></div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="view-protocol" class="view hidden">
+        <div class="view-head">
+          <div class="vh-title"><i class="dot d-cyan"></i><h1>بروتوكول القياس الدفعي</h1></div>
+          <p class="vh-sub">مسح منهجي قابل للتكرار عبر مدى S. كل صف عيّنة مستقلة قابلة للاستبعاد أو التصدير أو التطبيق على المجسم.</p>
+        </div>
+        <div class="proto-bar">
+          <div class="row">
+            <label for="protocol-kind">نوع المسح</label>
+            <select id="protocol-kind" class="sel">
+              <option value="sweep">مسح منتظم لـ S</option>
+              <option value="primaries">مسح القنوات الأساسية</option>
+              <option value="random">عيّنات عشوائية ببذرة</option>
+              <option value="critical">نقاط الانتقال الحرجة</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="protocol-n">عدد العيّنات</label>
+            <input id="protocol-n" class="num mono" type="number" min="5" max="801" step="1" value="41">
+          </div>
+          <div class="row">
+            <label for="protocol-seed">البذرة</label>
+            <input id="protocol-seed" class="num mono" type="number" min="1" max="999999" step="1" value="20260">
+          </div>
+          <button id="btn-protocol-run" class="btn primary sm" type="button">تشغيل البروتوكول</button>
+          <button id="btn-protocol-clear" class="btn danger sm" type="button">مسح النتائج</button>
+          <span class="grow"></span>
+          <div class="row">
+            <label for="protocol-search">بحث</label>
+            <input id="protocol-search" class="txt sm" type="search" placeholder="قيمة S أو RGB…" maxlength="24">
+          </div>
+          <div class="seg3" id="protocol-filter">
+            <button type="button" data-f="all" class="on">الكل</button>
+            <button type="button" data-f="pass">مقبول</button>
+            <button type="button" data-f="fail">مرفوض</button>
+          </div>
+        </div>
+        <div class="proto-progress hidden" id="protocol-progress">
+          <div class="track"><div id="protocol-fill"></div></div>
+          <span class="mono" id="protocol-pct">0%</span>
+        </div>
+        <div class="proto-stats" id="protocol-stats"></div>
+        <div class="bulk hidden" id="protocol-bulk">
+          <span class="mono" id="bulk-count">0 محدّدة</span>
+          <button id="btn-bulk-exclude" class="btn ghost xs" type="button">استبعاد المحدّد</button>
+          <button id="btn-bulk-include" class="btn ghost xs" type="button">إعادة تضمين</button>
+          <button id="btn-bulk-export" class="btn ghost xs" type="button">تصدير المحدّد</button>
+          <button id="btn-bulk-clear" class="btn ghost xs" type="button">إلغاء التحديد</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="protocol-table">
+            <thead>
+              <tr>
+                <th class="sel-col"><input id="proto-select-all" type="checkbox" aria-label="تحديد الكل"></th>
+                <th data-sort="i">#</th>
+                <th data-sort="s">S</th>
+                <th>العيّنة</th>
+                <th data-sort="L">L*</th>
+                <th data-sort="a">a*</th>
+                <th data-sort="b">b*</th>
+                <th data-sort="nits">cd/m²</th>
+                <th data-sort="od">OD</th>
+                <th data-sort="de">ΔE</th>
+                <th data-sort="pass">الحالة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="protocol-body"></tbody>
+          </table>
+          <div class="empty" id="protocol-empty">لم يُشغَّل بروتوكول بعد. اضبط المعاملات ثم اضغط «تشغيل البروتوكول».</div>
+        </div>
+      </div>
+
+      <div id="view-validation" class="view hidden">
+        <div class="view-head">
+          <div class="vh-title"><i class="dot d-green"></i><h1>التحقق والتدقيق</h1></div>
+          <p class="vh-sub">اختبارات ذاتية للمحوّل والقياس والنموذج الطيفي، سجل تدقيق زمني لكل تعديل، وملاحظات المنهج والمراجع.</p>
+          <div class="vh-actions">
+            <button id="btn-run-validation" class="btn primary sm" type="button">تشغيل حزمة التحقق</button>
+            <button id="btn-run-spectral" class="btn ghost sm" type="button">فحص النموذج الطيفي</button>
+            <button id="btn-export-validation" class="btn ghost sm" type="button">تصدير النتائج</button>
+          </div>
+        </div>
+        <div class="val-summary" id="validation-summary"></div>
+        <div class="val-grid">
+          <div class="table-card">
+            <div class="tc-head"><h3>حزمة الاختبارات</h3><span class="mono" id="validation-count">—</span></div>
+            <div class="val-list" id="validation-list"><p class="empty sm">اضغط «تشغيل حزمة التحقق» لبدء الفحص.</p></div>
+          </div>
+          <div class="table-card">
+            <div class="tc-head"><h3>سجل التدقيق</h3><input id="audit-filter" class="txt sm" type="search" placeholder="تصفية…" maxlength="30" aria-label="تصفية سجل التدقيق"><button id="btn-audit-csv" class="btn ghost xs" type="button">CSV</button></div>
+            <div class="audit-wrap">
+              <table class="data compact">
+                <thead><tr><th>الزمن</th><th>النوع</th><th>الحدث</th><th>القيمة</th></tr></thead>
+                <tbody id="audit-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="tc-head"><h3>فحص المعادلة الطيفية</h3><span class="mono" id="spectral-count">—</span></div>
+          <div class="val-list" id="spectral-list"><p class="empty sm">اضغط «فحص النموذج الطيفي» للتحقق من I_out = I_in × [1 − A].</p></div>
+        </div>
+        <div class="table-card">
+          <div class="tc-head"><h3>ملاحظات المنهج والمراجع</h3><button id="btn-bibtex" class="btn ghost xs" type="button">BibTeX</button></div>
+          <div class="methods" id="methods"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div id="drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <h3 id="drawer-title">تفاصيل العيّنة</h3>
+      <button id="btn-drawer-close" class="btn icon ghost" type="button" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+    <div class="figure">
+      <div class="fig-head"><h3>طيف العيّنة</h3></div>
+      <div class="fig-body short"><canvas id="chart-drawer">طيف العيّنة</canvas></div>
+    </div>
+    <div class="drawer-foot">
+      <button id="btn-drawer-apply" class="btn primary sm" type="button">تطبيق على المجسم</button>
+      <button id="btn-drawer-csv" class="btn ghost sm" type="button">تصدير الصف</button>
+    </div>
+  </div>
+</div>
+
+<div id="report" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+  <div class="sheet-wrap">
+    <div class="sheet-bar">
+      <b id="report-title">تقرير المختبر</b>
+      <span class="grow"></span>
+      <button id="btn-report-print" class="btn primary sm" type="button">طباعة / حفظ PDF</button>
+      <button id="btn-report-html" class="btn ghost sm" type="button">حفظ HTML</button>
+      <button id="btn-report-close" class="btn ghost sm" type="button">إغلاق</button>
+    </div>
+    <div class="sheet" id="report-body"></div>
+  </div>
+</div>
+
+<div id="shortcuts" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+  <div class="sheet-wrap narrow">
+    <div class="sheet-bar">
+      <b id="shortcuts-title">اختصارات لوحة المفاتيح</b>
+      <span class="grow"></span>
+      <button id="btn-shortcuts-close" class="btn ghost sm" type="button">إغلاق</button>
+    </div>
+    <div class="sheet" id="shortcuts-body"></div>
+  </div>
+</div>
+
+<div id="toast-root" aria-live="polite"></div>
+
+<script type="module" src="script.js"></script>
+<script type="module" src="WB-Pixel_Tour.js"></script>
+</body>
+</html>
