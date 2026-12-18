@@ -39,7 +39,7 @@ A candidate material is measured spectrally, its peak and width are entered in t
 “Material deviation” (gain and offset per band) simulates a material that does not reach the required absorption. Example: gain 0.8 in green = the material reaches only 80% of what is needed. Run the protocol before and after to estimate the tolerable variation.
 
 ### 4. Reports
-“Lab report” gathers parameters, measurements, plots and test results in one printable page with a session ID and a BibTeX citation, to attach to any research proposal.
+“Lab report” gathers parameters, measurements, plots and test results in one printable page with a BibTeX citation, to attach to any research proposal.
 
 ### 5. Simulating your real material instead of the theoretical model
 In the “Measured data” section you can import two CSV files. After import, everything the site shows (colours, cards, plots, protocol, image analysis) becomes **a direct prediction of your own device's performance**.

@@ -9,7 +9,6 @@ Fastest way to learn: press **“? Getting started”** in the top bar, then **�
 | Item | Meaning |
 |---|---|
 | wB logo | Project logo |
-| WBP-2026-xxxx | Session ID, shown in reports and exported files |
 | 801 levels | Number of S values in the simulation (step 1/800) |
 | ΔE₀₀ | Distance of the current colour from the paper colour; green within tolerance, red beyond it |
 | Validation: 21/21 | Result of the last run of the self-test suite |

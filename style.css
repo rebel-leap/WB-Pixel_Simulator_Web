@@ -268,15 +268,6 @@ input, select, textarea {
   text-transform: uppercase;
 }
 
-.proto {
-  font-size: 11px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  color: var(--ink-2);
-}
-
 .topbar-status {
   display: flex;
   gap: 6px;

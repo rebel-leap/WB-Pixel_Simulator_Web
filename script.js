@@ -10,7 +10,7 @@ import { SPECTRUM_STOPS, GRID_STEPS, sToRgbFloat, sToRgb255, rgbToS } from './WB
 import { createWBModel, layerZ } from './WB-Pixel_Model.js';
 import * as M from './WB-Pixel_Metrology.js';
 import { Plot } from './WB-Pixel_Charts.js';
-import { Audit, SCHEMA, esc, makeProtocolId, toCSV, download, downloadDataUrl, bibtex, runValidation, runSpectralValidation, reportHTML } from './WB-Pixel_Lab.js';
+import { Audit, SCHEMA, esc, toCSV, download, downloadDataUrl, bibtex, runValidation, runSpectralValidation, reportHTML } from './WB-Pixel_Lab.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = new Intl.NumberFormat('en-US');
@@ -18,6 +18,7 @@ const nf = (v, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '—');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STORE_KEY = 'wbp-console-v3';
+const FILE_PREFIX = 'wb-pixel';
 
 const HUES = { blue: '#1B5CFF', cyan: '#0093AE', green: '#0E9F6E', amber: '#C77700', red: '#D92D20', violet: '#6D3AD6', magenta: '#C81E78', ink: '#0D1526' };
 const MODES = ['model', 'analysis', 'setup', 'studio', 'image', 'protocol', 'validation'];
@@ -45,8 +46,7 @@ const S = {
   imageMode: 'reproduced',
   imageJob: 0,
   proto: { kind: 'sweep', n: 41, seed: 20260, rows: [], filter: 'all', search: '', sort: 'i', asc: true, sel: new Set(), running: false },
-  validation: [],
-  protocolId: makeProtocolId(20260)
+  validation: []
 };
 
 const audit = new Audit();
@@ -830,7 +830,7 @@ function exportArrayCSV() {
       rows.push([x, y, s.toFixed(6), m.rgb.r, m.rgb.g, m.rgb.b, m.lab.L.toFixed(3), m.lab.a.toFixed(3), m.lab.b.toFixed(3), m.nits.toFixed(3), m.de.toFixed(4)]);
     }
   }
-  download(S.protocolId + '_array.csv', toCSV(['x', 'y', 'S', 'R', 'G', 'B', 'L', 'a', 'b', 'nits', 'dE'], rows), 'text/csv;charset=utf-8');
+  download(FILE_PREFIX + '_array.csv', toCSV(['x', 'y', 'S', 'R', 'G', 'B', 'L', 'a', 'b', 'nits', 'dE'], rows), 'text/csv;charset=utf-8');
   log('تصدير', 'مصفوفة CSV', rows.length + ' صف');
   toast('تم تصدير بيانات المصفوفة');
 }
@@ -1189,8 +1189,8 @@ function renderMethodsEn() {
 function exportFigure(key, format) {
   const p = plots[key];
   if (!p || !p.spec) { toast('لا يوجد رسم قابل للتصدير في هذا الوضع', 'warn'); return; }
-  if (format === 'png') downloadDataUrl(S.protocolId + '_' + key + '.png', p.png());
-  else download(S.protocolId + '_' + key + '.svg', p.svg(), 'image/svg+xml;charset=utf-8');
+  if (format === 'png') downloadDataUrl(FILE_PREFIX + '_' + key + '.png', p.png());
+  else download(FILE_PREFIX + '_' + key + '.svg', p.svg(), 'image/svg+xml;charset=utf-8');
   log('تصدير', 'رسم ' + format.toUpperCase(), key);
   toast('تم تصدير ' + key + '.' + format);
 }
@@ -1198,7 +1198,6 @@ function exportFigure(key, format) {
 function collectState() {
   return {
     schema: SCHEMA,
-    protocolId: S.protocolId,
     saved: new Date().toISOString(),
     session: S.session,
     s: S.s,
@@ -1229,11 +1228,6 @@ const num = (v, lo, hi, def) => {
 const int = (v, lo, hi, def) => Math.round(num(v, lo, hi, def));
 const str = (v, max) => (v === null || v === undefined || typeof v === 'object' ? '' : String(v)).slice(0, max);
 const bool = (v, def) => (typeof v === 'boolean' ? v : def);
-
-function cleanProtocolId(v, def) {
-  const s = str(v, 40);
-  return /^[A-Za-z0-9_-]{1,40}$/.test(s) ? s : def;
-}
 
 function cleanSession(o) {
   const s = isObj(o) ? o : {};
@@ -1353,7 +1347,6 @@ function applyProtocol(o) {
 
 function applyState(o) {
   if (!isObj(o) || o.schema !== SCHEMA) { toast('ملف غير متوافق مع مخطط wb-pixel/1.0', 'err'); return; }
-  S.protocolId = cleanProtocolId(o.protocolId, S.protocolId);
   S.session = cleanSession(o.session);
   applyInstrument(o);
   S.validation = [];
@@ -1374,10 +1367,9 @@ function applyState(o) {
   }
   buildDemo();
   setS(num(o.s, 0, 1, 0.42));
-  $('chip-protocol').textContent = S.protocolId;
   renderProtocol();
   setMode('model');
-  log('جلسة', 'استيراد حالة', S.protocolId);
+  log('جلسة', 'استيراد حالة', 'JSON');
   doValidate(true);
   toast('تم استيراد حالة الجلسة — أُعيد حساب النتائج والتحقق محلياً');
 }
@@ -1397,8 +1389,7 @@ function restore() {
     const o = JSON.parse(raw);
     if (!isObj(o) || o.schema !== SCHEMA) return false;
     S.session = cleanSession(o.session);
-    S.protocolId = cleanProtocolId(o.protocolId, S.protocolId);
-    applyInstrument(o);
+      applyInstrument(o);
     S.s = num(o.s, 0, 1, 0.42);
     S.validation = [];
     revalidate = Array.isArray(o.validation) && o.validation.length > 0;
@@ -1458,7 +1449,6 @@ function syncInputs() {
   $('protocol-kind').value = S.proto.kind;
   $('protocol-n').value = S.proto.n;
   $('protocol-seed').value = S.proto.seed;
-  $('chip-protocol').textContent = S.protocolId;
   if (guidesGroup) guidesGroup.visible = S.view.guides;
   if (keyLight) keyLight.intensity = S.view.light;
   if (controls) { controls.autoRotate = S.view.rotate; controls.autoRotateSpeed = S.view.speed; }
@@ -1503,7 +1493,6 @@ function buildReport() {
   }
   $('report-body').innerHTML = reportHTML({
     session: { ...S.session, protocol: protocolLabel(L('ar', 'en') === 'en') },
-    protocolId: S.protocolId,
     instrument: { white: S.white, eotf: S.eotf, peak: S.opt.peak, black: S.opt.black, ambient: S.opt.ambient, flare: S.opt.flare },
     emitter: S.emitter,
     calibration: S.cal,
@@ -1520,7 +1509,7 @@ function buildReport() {
     date: new Date().toLocaleString('en-GB')
   });
   $('report').classList.remove('hidden');
-  log('توثيق', 'توليد تقرير', S.protocolId);
+  log('توثيق', 'توليد تقرير', 'HTML');
 }
 
 function cellFrom(e) {
@@ -1583,7 +1572,7 @@ function exportRows(rows, tag) {
       r.xy.x.toFixed(5), r.xy.y.toFixed(5), r.nits.toFixed(4), r.od.toFixed(5), r.de.toFixed(5),
       r.pass ? 'PASS' : 'FAIL', r.excluded ? 'EXCLUDED' : 'INCLUDED'];
   });
-  download(S.protocolId + '_' + tag + '.csv',
+  download(FILE_PREFIX + '_' + tag + '.csv',
     toCSV(['index', 'S', 'out_R', 'out_G', 'out_B', 'paper_R', 'paper_G', 'paper_B',
       'absorb_red_band', 'absorb_green_band', 'absorb_blue_band', 'absorb_neutral',
       'L', 'a', 'b', 'x', 'y', 'cd_m2', 'OD', 'dE_vs_paper', 'verdict', 'state'], data),
@@ -1632,14 +1621,14 @@ function doExport(kind) {
     const st = collectState();
     st.validation = (st.validation || []).map((r) => ({ ...r, group: t(r.group), name: t(r.name) }));
     st.audit = (st.audit || []).map((e) => ({ ...e, kind: t(e.kind), event: t(e.event), value: t(e.value) }));
-    download(S.protocolId + '_state.json', JSON.stringify(st, null, 2), 'application/json');
+    download(FILE_PREFIX + '_state.json', JSON.stringify(st, null, 2), 'application/json');
     toast('تم تصدير حالة الجلسة');
   } else if (kind === 'protocol') {
     if (!S.proto.rows.length) { toast('لا توجد نتائج بروتوكول', 'warn'); return; }
     exportRows(S.proto.rows, 'protocol');
   } else if (kind === 'spectrum') {
     const m = measureAt(S.s);
-    download(S.protocolId + '_spectrum.csv',
+    download(FILE_PREFIX + '_spectrum.csv',
       toCSV(['wavelength_nm', 'sample_power', 'white_base'], m.spd.map((p) => [p.nm.toFixed(2), p.v.toFixed(6), p.w.toFixed(6)])),
       'text/csv;charset=utf-8');
     toast('تم تصدير منحنى الطيف');
@@ -1649,7 +1638,7 @@ function doExport(kind) {
   else if (kind === 'figures') { setMode('analysis'); setTimeout(function () { $('btn-all-svg').click(); }, 160); }
   else if (kind === 'bibtex') $('btn-bibtex').click();
   else if (kind === 'import') $('import-input').click();
-  if (kind !== 'import') log('تصدير', kind, S.protocolId);
+  if (kind !== 'import') log('تصدير', kind, 'file');
 }
 
 function bind() {
@@ -1869,7 +1858,7 @@ function bind() {
   $('btn-scene-png').addEventListener('click', function () {
     if (!renderer) { toast('العارض ثلاثي الأبعاد غير متاح', 'err'); return; }
     renderer.render(scene, camera);
-    downloadDataUrl(S.protocolId + '_scene.png', $('canvas-3d').toDataURL('image/png'));
+    downloadDataUrl(FILE_PREFIX + '_scene.png', $('canvas-3d').toDataURL('image/png'));
     log('تصدير', 'لقطة المجسم', 'PNG');
   });
 
@@ -1890,8 +1879,6 @@ function bind() {
     S.analysis.seed = clamp(parseInt($('an-seed').value, 10) || 20260, 1, 999999);
     $('an-seed').value = S.analysis.seed;
     $('protocol-seed').value = S.analysis.seed;
-    S.protocolId = makeProtocolId(S.analysis.seed);
-    $('chip-protocol').textContent = S.protocolId;
     persist();
   });
 
@@ -1973,7 +1960,7 @@ function bind() {
     const oc = out.getContext('2d');
     oc.imageSmoothingEnabled = false;
     oc.drawImage(board, 0, 0, out.width, out.height);
-    downloadDataUrl(S.protocolId + '_array.png', out.toDataURL('image/png'));
+    downloadDataUrl(FILE_PREFIX + '_array.png', out.toDataURL('image/png'));
     log('تصدير', 'مصفوفة PNG', out.width + '×' + out.height);
   });
 
@@ -2032,7 +2019,7 @@ function bind() {
   });
   $('btn-image-png').addEventListener('click', function () {
     if (!S.image) return;
-    downloadDataUrl(S.protocolId + '_image_' + S.imageMode + '.png', $('image-canvas-2d').toDataURL('image/png'));
+    downloadDataUrl(FILE_PREFIX + '_image_' + S.imageMode + '.png', $('image-canvas-2d').toDataURL('image/png'));
     log('تصدير', 'صورة PNG', S.imageMode);
   });
   $('btn-image-csv').addEventListener('click', function () {
@@ -2047,7 +2034,7 @@ function bind() {
     for (let i = 0; i < 40; i++) {
       rows.push(['hist_' + (i * 0.25).toFixed(2) + '_' + ((i + 1) * 0.25).toFixed(2), im.hist[i]]);
     }
-    download(S.protocolId + '_image.csv', toCSV(['metric', 'value'], rows), 'text/csv;charset=utf-8');
+    download(FILE_PREFIX + '_image.csv', toCSV(['metric', 'value'], rows), 'text/csv;charset=utf-8');
     log('تصدير', 'ملخص صورة CSV', im.name);
   });
   $('btn-cancel-image').addEventListener('click', function () {
@@ -2157,17 +2144,17 @@ function bind() {
   $('btn-run-spectral').addEventListener('click', doSpectralValidate);
   $('btn-export-validation').addEventListener('click', function () {
     if (!S.validation.length) { toast('شغّل حزمة التحقق أولاً', 'warn'); return; }
-    download(S.protocolId + '_validation.json',
-      JSON.stringify({ schema: SCHEMA, protocolId: S.protocolId, date: new Date().toISOString(), model: { version: M.MODEL_VERSION, fingerprint: M.fingerprint(ctx()) }, results: S.validation.map((r) => ({ ...r, group: t(r.group), name: t(r.name) })) }, null, 2),
+    download(FILE_PREFIX + '_validation.json',
+      JSON.stringify({ schema: SCHEMA, date: new Date().toISOString(), model: { version: M.MODEL_VERSION, fingerprint: M.fingerprint(ctx()) }, results: S.validation.map((r) => ({ ...r, group: t(r.group), name: t(r.name) })) }, null, 2),
       'application/json');
   });
   $('audit-filter').addEventListener('input', renderAudit);
   $('btn-audit-csv').addEventListener('click', function () {
-    download(S.protocolId + '_audit.csv', toCSV(['timestamp', 'kind', 'event', 'value'], audit.rows()), 'text/csv;charset=utf-8');
+    download(FILE_PREFIX + '_audit.csv', toCSV(['timestamp', 'kind', 'event', 'value'], audit.rows()), 'text/csv;charset=utf-8');
     toast('تم تصدير سجل التدقيق');
   });
   $('btn-bibtex').addEventListener('click', function () {
-    download(S.protocolId + '.bib', bibtex({ ...S.session, protocol: protocolLabel(true) }, S.protocolId, M.fingerprint(ctx())), 'application/x-bibtex');
+    download(FILE_PREFIX + '.bib', bibtex({ ...S.session, protocol: protocolLabel(true) }, M.fingerprint(ctx())), 'application/x-bibtex');
     toast('تم تصدير الاستشهاد');
   });
 
@@ -2185,8 +2172,8 @@ function bind() {
       '.sig{margin-top:20px;border-top:1px solid #E1E7F1;padding-top:10px;font-size:11px;color:#7C8AA3}';
     const docLang = L('ar', 'en');
     const html = '<!DOCTYPE html><html lang="' + docLang + '" dir="' + (docLang === 'ar' ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' +
-      esc(S.protocolId) + '</title><style>' + css + '</style></head><body>' + $('report-body').innerHTML + '</body></html>';
-    download(S.protocolId + '_report.html', html, 'text/html;charset=utf-8');
+      'WB-Pixel report</title><style>' + css + '</style></head><body>' + $('report-body').innerHTML + '</body></html>';
+    download(FILE_PREFIX + '_report.html', html, 'text/html;charset=utf-8');
   });
 
   $('btn-shortcuts').addEventListener('click', function () {
@@ -2262,7 +2249,6 @@ function bind() {
     S.opt = { peak: 400, black: 0.05, ambient: 50, flare: 0.005 };
     S.view.gap = 0;
     S.analysis.seed = 20260;
-    S.protocolId = makeProtocolId(Date.now() % 10000);
     audit.clear();
     syncInputs();
     buildDemo();
@@ -2272,7 +2258,7 @@ function bind() {
     renderImageStats();
     renderAudit();
     setMode('model');
-    log('جلسة', 'جلسة جديدة', S.protocolId);
+    log('جلسة', 'جلسة جديدة', 'reset');
     toast('تم بدء جلسة جديدة', 'warn');
   });
 
@@ -2283,7 +2269,7 @@ function bind() {
     let n = 0;
     for (const k of ['spd', 'transfer', 'cie', 'steps']) {
       if (plots[k] && plots[k].spec) {
-        download(S.protocolId + '_' + k + '.svg', plots[k].svgAt(720, 420), 'image/svg+xml;charset=utf-8');
+        download(FILE_PREFIX + '_' + k + '.svg', plots[k].svgAt(720, 420), 'image/svg+xml;charset=utf-8');
         n++;
       }
     }
@@ -2380,7 +2366,7 @@ renderValidation();
 renderMethods();
 renderAudit();
 setMode('model');
-log('جلسة', restored ? 'استعادة جلسة محفوظة' : 'بدء جلسة', S.protocolId);
+log('جلسة', restored ? 'استعادة جلسة محفوظة' : 'بدء جلسة', 'local');
 if (revalidate) doValidate(true);
 resizeAll();
 requestAnimationFrame(animate);

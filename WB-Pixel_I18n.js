@@ -463,7 +463,6 @@ const EN = new Map(Object.entries({
   'الطرح لا يضيف ضوءاً: I_out(λ) ≤ I_in(λ) لكل λ ولكل S': 'Subtraction never adds light: I_out(λ) ≤ I_in(λ) for every λ and S',
 
   'تقرير قياس WB-Pixel': 'WB-Pixel measurement report',
-  'معرّف البروتوكول': 'Protocol ID',
   'البروتوكول': 'Protocol',
   'التاريخ': 'Date',
   '1 · النموذج الرياضي': '1 · Mathematical model',

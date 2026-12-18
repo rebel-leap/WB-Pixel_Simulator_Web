@@ -44,12 +44,6 @@ export function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function makeProtocolId(seed) {
-  const y = new Date().getFullYear();
-  const n = String(Math.abs(Math.floor(seed)) % 10000).padStart(4, '0');
-  return 'WBP-' + y + '-' + n;
-}
-
 export class Audit {
   constructor(limit) {
     this.limit = limit || 600;
@@ -116,8 +110,8 @@ function bibText(value) {
   return String(value === null || value === undefined ? '' : value).replace(/[{}\\]/g, '').trim();
 }
 
-export function bibtex(session, protocolId, fp) {
-  const key = 'wbpixel_' + String(protocolId).replace(/[^A-Za-z0-9]+/g, '_');
+export function bibtex(session, fp) {
+  const key = 'wbpixel_' + new Date().getFullYear() + (fp ? '_' + fp : '');
   const author = bibText(session.operator);
   const inst = bibText(session.institution);
   const proto = bibText(session.protocol) || 'no measurement protocol run';
@@ -127,7 +121,7 @@ export function bibtex(session, protocolId, fp) {
     '  author       = {' + author + '},',
     '  year         = {' + new Date().getFullYear() + '},'
   ].concat(inst ? ['  institution  = {' + inst + '},'] : []).concat([
-    '  note        = {Session ' + protocolId + '. Protocol: ' + proto + '. Schema ' + SCHEMA + '. Model ' + MODEL_VERSION + (fp ? ', fingerprint ' + fp : '') + '. 801-level quantisation. Spectral model I_out(lambda) = I_in(lambda) * [1 - A(lambda,S)] with CIE 1931 2-degree colour-matching functions. CIEDE2000 validated against Sharma et al. (2005).},',
+    '  note        = {Protocol: ' + proto + '. Schema ' + SCHEMA + '. Model ' + MODEL_VERSION + (fp ? ', fingerprint ' + fp : '') + '. 801-level quantisation. Spectral model I_out(lambda) = I_in(lambda) * [1 - A(lambda,S)] with CIE 1931 2-degree colour-matching functions. CIEDE2000 validated against Sharma et al. (2005).},',
     '  howpublished = {WB-Pixel Research Console, build ' + BUILD + '},',
     '  url          = {' + REPOSITORY + '},',
     '  license      = {MIT}',
@@ -406,7 +400,6 @@ export function reportHTML(p) {
   H.push('<p class="lead">منصة القياس والتحقق لتقنية العرض بالطرح اللوني من القاعدة البيضاء. مخطط ' + SCHEMA + ' · بناء ' + BUILD + '</p>');
 
   H.push('<div class="meta">');
-  H.push('<div><b>معرّف البروتوكول</b><span class="mono">' + esc(p.protocolId) + '</span></div>');
   H.push('<div><b>الباحث</b><span>' + esc(s.operator || '—') + '</span></div>');
   H.push('<div><b>الجهة</b><span>' + esc(s.institution || '—') + '</span></div>');
   H.push('<div><b>البروتوكول</b><span>' + esc(s.protocol || '—') + '</span></div>');
