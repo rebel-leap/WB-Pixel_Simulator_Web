@@ -120,7 +120,7 @@ export function bibtex(session, protocolId, fp) {
   const key = 'wbpixel_' + String(protocolId).replace(/[^A-Za-z0-9]+/g, '_');
   const author = bibText(session.operator);
   const inst = bibText(session.institution);
-  const proto = bibText(session.protocol) || 'Subtractive colour characterisation';
+  const proto = bibText(session.protocol) || 'no measurement protocol run';
   return [
     '@misc{' + key + ',',
     '  title        = {WB-Pixel: A Subtractive White-Base Display Primitive},',

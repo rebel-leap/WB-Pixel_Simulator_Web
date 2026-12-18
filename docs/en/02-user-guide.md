@@ -65,7 +65,7 @@ File formats are in [06 For labs](06-for-labs.md). Imported data is saved with t
 - **Sweep samples**, **spectral resolution** (number of wavelength points) and **random seed**.
 
 ### Session & documentation
-Researcher, institution and protocol name. **Empty by default**; they appear in reports and citations only if you fill them in.
+Researcher and institution are **empty by default**; they appear in reports and citations only if you fill them in. The third field, “Last measurement protocol run”, **cannot be edited**: the site fills it in by itself from the last run in section 05 (for example “Uniform S sweep, 41 samples”) and writes it into the report and the citation. Before any run it says that no protocol has been run. Note that “measurement protocol” is a procedure designed for this site, not an external standard.
 
 ## The six sections
 

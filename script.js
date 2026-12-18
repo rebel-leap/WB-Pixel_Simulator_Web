@@ -39,7 +39,7 @@ const S = {
   material: null,
   view: { gap: 0, speed: 1.2, light: 2, rotate: !reduced, guides: true, base: false, wire: false, result: true },
   analysis: { de: '2000', tol: 2, n: 41, spd: 81, seed: 20260 },
-  session: { operator: '', institution: '', protocol: L('توصيف الطرح اللوني', 'Subtractive colour characterisation') },
+  session: { operator: '', institution: '' },
   array: null,
   image: null,
   imageMode: 'reproduced',
@@ -1059,6 +1059,7 @@ function renderProtocol() {
       '<td><button class="row-btn" data-open="' + r.i + '">تفاصيل</button></td></tr>';
   });
   $('protocol-body').innerHTML = html.join('');
+  $('f-protocol').value = protocolLabel(L('ar', 'en') === 'en');
   $('protocol-empty').classList.toggle('hidden', p.rows.length > 0);
   for (const th of $('protocol-table').querySelectorAll('th[data-sort]')) {
     th.classList.toggle('sorted', th.dataset.sort === p.sort);
@@ -1238,9 +1239,25 @@ function cleanSession(o) {
   const s = isObj(o) ? o : {};
   return {
     operator: str(s.operator, 60),
-    institution: str(s.institution, 80),
-    protocol: str(s.protocol, 80) || S.session.protocol
+    institution: str(s.institution, 80)
   };
+}
+
+const PROTO_NAMES = {
+  sweep: ['مسح منتظم لـ S', 'Uniform S sweep'],
+  primaries: ['مسح القنوات الأساسية', 'Primary-channel sweep'],
+  random: ['عيّنات عشوائية ببذرة', 'Seeded random samples'],
+  critical: ['نقاط الانتقال الحرجة', 'Critical transition points']
+};
+
+function protocolLabel(en) {
+  const p = S.proto;
+  if (!p.rows.length) return en ? 'no measurement protocol run' : 'لم يُشغَّل بروتوكول قياس';
+  const names = PROTO_NAMES[p.kind] || PROTO_NAMES.sweep;
+  const seed = p.kind === 'random' ? (en ? ', seed ' : '، بذرة ') + p.seed : '';
+  return en
+    ? names[1] + ', ' + p.rows.length + ' samples' + seed
+    : names[0] + '، ' + p.rows.length + ' عيّنة' + seed;
 }
 
 function cleanAudit(list) {
@@ -1437,7 +1454,7 @@ function syncInputs() {
   $('an-seed').value = S.analysis.seed;
   $('f-operator').value = S.session.operator;
   $('f-institution').value = S.session.institution;
-  $('f-protocol').value = S.session.protocol;
+  $('f-protocol').value = protocolLabel(L('ar', 'en') === 'en');
   $('protocol-kind').value = S.proto.kind;
   $('protocol-n').value = S.proto.n;
   $('protocol-seed').value = S.proto.seed;
@@ -1485,7 +1502,7 @@ function buildReport() {
     };
   }
   $('report-body').innerHTML = reportHTML({
-    session: S.session,
+    session: { ...S.session, protocol: protocolLabel(L('ar', 'en') === 'en') },
     protocolId: S.protocolId,
     instrument: { white: S.white, eotf: S.eotf, peak: S.opt.peak, black: S.opt.black, ambient: S.opt.ambient, flare: S.opt.flare },
     emitter: S.emitter,
@@ -2150,7 +2167,7 @@ function bind() {
     toast('تم تصدير سجل التدقيق');
   });
   $('btn-bibtex').addEventListener('click', function () {
-    download(S.protocolId + '.bib', bibtex(S.session, S.protocolId, M.fingerprint(ctx())), 'application/x-bibtex');
+    download(S.protocolId + '.bib', bibtex({ ...S.session, protocol: protocolLabel(true) }, S.protocolId, M.fingerprint(ctx())), 'application/x-bibtex');
     toast('تم تصدير الاستشهاد');
   });
 
@@ -2218,7 +2235,7 @@ function bind() {
     rd.readAsText(f);
   });
 
-  const fields = ['f-operator', 'f-institution', 'f-protocol'];
+  const fields = ['f-operator', 'f-institution'];
   for (const id of fields) {
     $(id).addEventListener('change', function () {
       S.session[id.slice(2)] = $(id).value;
