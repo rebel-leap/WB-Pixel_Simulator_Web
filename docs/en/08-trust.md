@@ -52,7 +52,7 @@ Comes after step 4: publishing the method and results in a refereed journal or p
 
 ## Use of AI
 
-This project was developed with the assistance of AI tools: Claude, Qwen and DeepSeek, and possibly other AI tools.
+This project makes use of the AI tool DeepSeek and the AI tool Claude, and possibly other AI tools.
 
 ## Reporting a mistake
 

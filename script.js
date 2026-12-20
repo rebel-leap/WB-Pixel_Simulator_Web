@@ -1162,7 +1162,7 @@ function renderMethods() {
   H.push('<h4>حدود الصلاحية</h4>');
   H.push('<p>النتائج توصيف لنموذج جهاز افتراضي قابل للمعايرة، وليست شهادة مطابقة لأي معيار عرض طبي أو صناعي. لا تُرسَل أي بيانات خارج هذا المتصفح.</p>');
   H.push('<h4>استخدام الذكاء الاصطناعي</h4>');
-  H.push('<p>تم تطوير هذا المشروع بمساعدة أدوات ذكاء اصطناعي: Claude وQwen وDeepSeek، وربما أدوات ذكاء اصطناعي أخرى.</p>');
+  H.push('<p>يستعين هذا المشروع بأداة الذكاء الاصطناعي DeepSeek وأداة الذكاء الاصطناعي Claude، وربما أدوات ذكاء اصطناعي أخرى.</p>');
   $('methods').innerHTML = H.join('');
 }
 
@@ -1182,7 +1182,7 @@ function renderMethodsEn() {
   H.push('<h4>Scope of validity</h4>');
   H.push('<p>Results characterise a virtual, calibratable device model. They are not a certificate of conformity with any medical or industrial display standard. No data leaves this browser.</p>');
   H.push('<h4>Use of AI</h4>');
-  H.push('<p>This project was developed with the assistance of AI tools: Claude, Qwen and DeepSeek, and possibly other AI tools.</p>');
+  H.push('<p>This project makes use of the AI tool DeepSeek and the AI tool Claude, and possibly other AI tools.</p>');
   $('methods').innerHTML = H.join('');
 }
 
