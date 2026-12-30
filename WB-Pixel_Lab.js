@@ -29,6 +29,9 @@ import {
   resolveLoss,
   lossSummary,
   measure,
+  materialTargets,
+  lossFigures,
+  designError,
   defaultLoss,
   fresnelReflectance,
   filmAbsorption,
@@ -336,8 +339,8 @@ export function runValidation(api) {
 
   const tr = lossSummary(lossCtx('transmissive', LOSS_PRESETS.transmissive.typical));
   const rf = lossSummary(lossCtx('reflective', LOSS_PRESETS.reflective.typical));
-  add('L02', 'الفقد البصري', 'أبيض النسخة المضاءة من الخلف يطابق حساباً يدوياً (34.53%)', near(tr.white, 0.3452868, 1e-6), 'Y = ' + (tr.white * 100).toFixed(3) + '%');
-  add('L03', 'الفقد البصري', 'أبيض النسخة العاكسة يطابق حساباً يدوياً (30.82%)', near(rf.white, 0.3081511, 1e-6), 'Y = ' + (rf.white * 100).toFixed(3) + '%');
+  add('L02', 'الفقد البصري', 'أبيض النسخة المضاءة من الخلف يطابق حساباً منفصلاً (34.53%)', near(tr.white, 0.3452868, 1e-6), 'Y = ' + (tr.white * 100).toFixed(3) + '%');
+  add('L03', 'الفقد البصري', 'أبيض النسخة العاكسة يطابق حساباً منفصلاً (30.82%)', near(rf.white, 0.3081511, 1e-6), 'Y = ' + (rf.white * 100).toFixed(3) + '%');
   add('L04', 'الفقد البصري', 'التباين تحدده الطبقة وحدها، والعاكس يساوي مربع المرور الواحد',
     near(tr.contrast, 65.6 / 17.4, 1e-6) && near(rf.contrast, Math.pow(65.6 / 17.4, 2), 1e-6), tr.contrast.toFixed(3) + ':1 · ' + rf.contrast.toFixed(3) + ':1');
 
@@ -376,6 +379,25 @@ export function runValidation(api) {
     }
   });
   add('L08', 'الفقد البصري', 'بطاقات القياس وجدول الفقد يعطيان الأرقام نفسها', pathDiff < 1e-9 && labDiff < 0.02, 'Y diff = ' + pathDiff.toExponential(2) + ' · Lab diff = ' + labDiff.toFixed(4));
+
+  const wish = { contrast: 20, de: 3, white: 44 };
+  const typicalCtx = lossCtx('transmissive', LOSS_PRESETS.transmissive.typical);
+  const need = materialTargets(typicalCtx, wish);
+  const with20 = lossFigures(typicalCtx, { closed: need.contrast.closed }).contrast;
+  const withOpen = lossFigures(typicalCtx, { open: need.white.open }).white * 100;
+  const deAt = (closed) => designError(typicalCtx.emitter, { ...typicalCtx, loss: { ...typicalCtx.loss, closed } }, 81).mean;
+  add('L09', 'الفقد البصري', 'مواصفة المادة المحسوبة تحقق الأهداف فعلاً عند إعادة إدخالها',
+    near(with20, 20, 1e-6) && near(withOpen, 44, 1e-6) && deAt(need.de.closed) <= 3 && deAt(need.de.closed + 0.1) > 3,
+    '20:1 → ' + need.contrast.closed.toFixed(2) + '% · ΔE₀₀ 3 → ' + need.de.closed.toFixed(2) + '%');
+
+  const reflCtx = lossCtx('reflective', LOSS_PRESETS.reflective.typical);
+  const plain = lossFigures(reflCtx, { surface: 4 });
+  const coated = lossFigures(reflCtx, { surface: 0.65 });
+  const capped = materialTargets(reflCtx, wish).contrast;
+  add('L10', 'الفقد البصري', 'انعكاس السطح يحدّ التباين العاكس، والطلاء يرفع الحد',
+    near(plain.contrastRoom, (0.3081511 + 0.04) / (0.0216793 + 0.04), 1e-3) && coated.contrastRoom > 1.9 * plain.contrastRoom &&
+    capped.possible === false && near(capped.best, (0.3081511 + 0.04) / 0.04, 1e-3),
+    plain.contrastRoom.toFixed(2) + ' → ' + coated.contrastRoom.toFixed(2) + ' · max ' + capped.best.toFixed(2));
 
   return out;
 }
@@ -464,7 +486,7 @@ export function reportHTML(p) {
   const H = [];
 
   H.push('<h2>تقرير قياس WB-Pixel</h2>');
-  H.push('<p class="lead">منصة القياس والتحقق لتقنية العرض بالطرح اللوني من القاعدة البيضاء. مخطط ' + SCHEMA + ' · بناء ' + BUILD + '</p>');
+  H.push('<p class="lead">محاكٍ لمفهوم العرض بالطرح اللوني من القاعدة البيضاء، وكل القيم محسوبة لجهاز افتراضي. مخطط ' + SCHEMA + ' · بناء ' + BUILD + '</p>');
   H.push('<p>' + esc(p.versionText) + '</p>');
 
   H.push('<div class="meta">');

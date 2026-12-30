@@ -14,7 +14,9 @@ Added in site version 1.1 (model 2.2.0). Everything here is **calculated from pu
 | Backlit, typical | 34.5% | 9.2% | 3.8:1 | 20.6 |
 | Reflective, typical | 30.8% | 2.2% | 14.2:1, or 5.6:1 with the surface reflection | 6.4 |
 
-- The biggest problem is **the black layer itself**, not the glass. In a published measurement, a cell with black dye passed 65.6% of the light when open and still 17.4% when closed. No improvement to glass, electrodes or aperture raises contrast above what this layer allows.
+- In the backlit variant the biggest problem is **the black layer itself**, not the glass. In a published measurement, a cell with black dye passed 65.6% of the light when open and still 17.4% when closed. No improvement to glass, electrodes or aperture raises contrast above what this layer allows.
+- **Closing tightly is not impossible.** Published windows that deposit metal go below 0.001% [1]. They need up to about 3 minutes to darken and are colour-neutral, so they cannot serve as this display. What is missing is one material that closes tightly, switches fast and changes colour.
+- In the reflective variant the surface reflection is a limit of its own. An anti-reflection coating doubles the contrast, from 5.6 to 11.3.
 - Colours fade as well, because light that leaks through the closed layer is white.
 - These figures are **optimistic for colour**. They assume a material whose absorption colour changes with S as required. We know of no such material.
 
@@ -32,15 +34,15 @@ I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ, S
 - `p` is 1 for backlit and 2 for reflective.
 - `K` is the product of everything outside the switching layer: aperture × two glass surfaces × electrodes (2 or 4 passes) × glass × extra scattering. The reflective variant adds the mirror and trapped light.
 - `T_open` and `T_closed` are the measured cell values divided by 0.96² = 0.9216. The measurement includes reflection at the cell's two glass faces, so without this step that reflection would be counted twice.
-- The solver searches again for the best absorption within these limits, so the result is the best such a layer could do.
+- The solver searches again for the best absorption within these limits, so the result is the best that this model finds for such a layer.
 - Colours and ΔE are relative to the device's own white, as the eye adapts. Y is the absolute share of the light.
 
 ## Values and sources
 
 | Loss | Low | Typical | High | Source |
 |---|---|---|---|---|
-| Cell transmittance, open | 75% | 65.6% | 60% | Low: Islam 2019 [1]. Others: Talukder 2019 [2], at 550 nm |
-| Cell transmittance, closed | 10% | 17.4% | 17.4% | Same two papers |
+| Cell transmittance, open | 76% | 65.6% | 60% | Low: Strand 2021 [1], taken from its stated range of 0.76. Others: Talukder 2019 [2], at 550 nm |
+| Cell transmittance, closed | 0.001% | 17.4% | 17.4% | Same two papers |
 | Aperture, backlit | 70% | 55% | 40% | den Boer [3] gives 40–70%. **The midpoint is an assumption** |
 | Aperture, reflective | 95% | 90% | 85% | **Assumption** |
 | Reflection per glass surface | 0.65% | 4% | 4% | Corning data sheet [4]; Fresnel equation with n = 1.5 |
@@ -55,14 +57,14 @@ I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ, S
 
 | Variant and preset | White | Black | Contrast | With surface reflection | Mean ΔE₀₀ |
 |---|---|---|---|---|---|
-| Backlit, lowest loss | 55.7% | 7.4% | 7.5:1 | – | 11.8 |
+| Backlit, lowest loss | 56.4% | 0.0007% | 76,000:1 | – | 1.5 |
 | Backlit, typical | 34.5% | 9.2% | 3.8:1 | – | 20.6 |
 | Backlit, highest loss | 22.8% | 6.6% | 3.4:1 | – | 22.0 |
-| Reflective, lowest loss | 56.8% | 1.0% | 56:1 | 34.6:1 | 2.1 |
+| Reflective, lowest loss | 58.3% | almost 0 | above 10,000:1 | 90.8:1 | 1.6 |
 | Reflective, typical | 30.8% | 2.2% | 14.2:1 | 5.6:1 | 6.4 |
 | Reflective, highest loss | 22.0% | 1.9% | 11.9:1 | 4.4:1 | 7.7 |
 
-**Do not quote the lowest-loss reflective row on its own.** It uses a window from reference [1] that takes about a minute to switch 100 cm² and only turns neutral black. It cannot produce the colours assumed here.
+**Do not quote the lowest-loss rows on their own.** They use a window from reference [1] that needs up to about 3 minutes to darken and only turns neutral. It cannot produce the colours assumed here.
 
 ## Compared with existing technologies
 
@@ -76,9 +78,24 @@ Reflective displays, from the review by Herle et al. [12]:
 | Electrochromic | 40–47% | up to 12 |
 | **WB-Pixel reflective, typical (calculated)** | **30.8%** | **5.6** |
 
-In the typical case WB-Pixel is weaker than electronic ink in both brightness and contrast.
+In the typical case WB-Pixel is weaker than electronic ink in both brightness and contrast. The comparison is approximate: the other rows are published figures for made devices, while ours is a calculation that counts all of the surface reflection.
 
 Light-emitting displays: a colour LCD panel passes about 5–10% of its backlight [3], and good LCDs reach 5000:1 contrast in the dark [13]. The backlit WB-Pixel passes more light for white, because it has no polarisers or colour filters. Its contrast is roughly a thousand times lower.
+
+## What must the material achieve?
+
+The site runs the calculation backwards: you choose a target, and it finds the weakest cell that still meets it. With typical values for everything else:
+
+| Target | Backlit | Reflective, plain glass | Reflective with coating |
+|---|---|---|---|
+| Contrast 20:1 | closed ≤ 3.2% | **not possible**, at most 8.7:1 | closed ≤ 11.6% |
+| Mean ΔE₀₀ of 3 or less | closed ≤ 1.9% | closed ≤ 11.8% | closed ≤ 11.8% |
+| White 44%, like electronic ink | open ≥ 83.6% | open ≥ 78.4% | open ≥ 75.8% |
+
+- These are transmittances of the whole cell with its glass, as a laboratory would measure them.
+- The reflective contrast assumes the worst case, that all of the surface reflection reaches the eye.
+- This is a specification for the **amount** of light only. The layer must also change the colour it absorbs with S.
+- The ΔE₀₀ search uses 81 levels of S; the other tables use all 801. It ignores the “Material deviation” sliders.
 
 ## What could change the verdict
 
@@ -92,11 +109,11 @@ Viewing angle, haze, crosstalk between neighbouring pixels, light leaking throug
 
 ## In the simulator
 
-The **Optical loss** panel is in the side bar and is **off by default**. The chip in the top bar always says which state you are looking at. Eight tests (L01–L08) check the calculation; see [04 Validation](04-validation.md).
+The **Optical loss** panel is in the side bar and is **off by default**. The chip in the top bar always says which state you are looking at. Ten tests (L01–L10) check the calculation; see [04 Validation](04-validation.md).
 
 ## References
 
-1. S. M. Islam et al., Hybrid dynamic windows using reversible metal electrodeposition and ion insertion, Nature Energy 4 (2019). doi:10.1038/s41560-019-0332-3
+1. M. T. Strand et al., Polymer inhibitors enable >900 cm² dynamic windows based on reversible metal electrodeposition with high solar modulation, Nature Energy 6 (2021). doi:10.1038/s41560-021-00816-7. We read the abstract only.
 2. J. R. Talukder, Y.-H. Lee, S.-T. Wu, Photo-responsive dye-doped liquid crystals for smart windows, Optics Express 27, 4480 (2019). doi:10.1364/OE.27.004480
 3. W. den Boer, Active Matrix Liquid Crystal Displays, Elsevier. Read as an excerpt on GlobalSpec, section 6.1.
 4. Corning, Gorilla Glass AR-ETC product information sheet.

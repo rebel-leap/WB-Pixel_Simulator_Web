@@ -42,7 +42,7 @@ A candidate material is measured spectrally, its peak and width are entered in t
 “Lab report” gathers parameters, measurements, plots and test results in one printable page with a BibTeX citation, to attach to any research proposal.
 
 ### 5. Simulating your real material instead of the theoretical model
-In the “Measured data” section you can import two CSV files. After import, everything the site shows (colours, cards, plots, protocol, image analysis) becomes **a direct prediction of your own device's performance**.
+In the “Measured data” section you can import two CSV files. After import, everything the site shows (colours, cards, plots, protocol, image analysis) is **calculated from your measured spectra**. It is a prediction, not a measurement of your device, and it leaves out aperture, electrodes and surfaces unless you turn on optical loss.
 
 **A. White-source spectrum** (measured with a spectrometer): two columns, wavelength in nanometres then power in any unit. Lines starting with `#` are ignored; the separator may be a comma, semicolon, tab or spaces. If your numbers use a decimal comma (`0,75`), separate the columns with a semicolon (`450;0,75`). Every row must have the same number of columns as the header; otherwise the file is rejected with a message rather than read wrongly.
 
@@ -72,13 +72,14 @@ If you measured transmittance T instead of absorption, compute A = 1 − T befor
 
 With a measured material the Gaussian solver and the “Find best bands” button are bypassed, because absorption is now known from measurement. Tests P01 and P02 in “Check spectral model” then tell you directly: does the material pass all light at S = 0, and does it close completely at S = 1?
 
-## A suggested first-prototype plan
+### 6. How tightly must the cell close?
+Turn on optical loss and open the card 
 
 1. **White source**: a high-CRI (≥ 90) white LED near 6500 K; measure its spectrum with a spectrometer and compare it with the simulator's I_in curve.
 2. **A neutral black layer first**: an electrochromic material or a liquid-crystal cell between polarisers, giving graded darkness from 0 to 1. This tests “white → grey → black” and full closure.
 3. **Add spectral selectivity**: electrochromic materials or dyes with absorption bands near the values above, each controlled.
 4. **Measurement**: a spectrometer at every level of S, then import both spectra in the “Measured data” section.
-5. **Comparison**: measure the actual pixel colour with a colorimeter and compare it with what the simulator predicts from the measured spectra. If they agree, the model is experimentally validated and the material can be optimised numerically before fabrication. This step is what turns the simulator from “self-tested” into “experimentally validated”; see [08 Trust](08-trust.md).
+5. **Comparison**: measure the actual pixel colour with a colorimeter and compare it with what the simulator predicts from the measured spectra. If they agree within the measurement uncertainty, that is a first experimental validation, for that device only. Other laboratories would need to repeat it; see [08 Trust](08-trust.md).
 
 ## Open research questions
 
@@ -90,6 +91,6 @@ With a measured material the Gaussian solver and the “Find best bands” butto
 
 ## Contact and contributing
 
-The project is open source under the MIT licence with author attribution. Contributions are welcome in the original repository: documentation, proposals for black-layer materials, digital simulation, building a prototype.
+The simulator code is under the MIT licence; the documentation and the idea repository are under CC BY 4.0. Both ask you to credit the author. Contributions are welcome in the original repository: documentation, proposals for black-layer materials, digital simulation, building a prototype.
 
 [rebel-leap/WB-Pixel](https://github.com/rebel-leap/WB-Pixel)

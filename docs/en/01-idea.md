@@ -61,6 +61,8 @@ The paper adds that the order of colours along S **depends on the material used 
 
 ## Advantages claimed in the paper
 
+These are claims from the original paper. None has been shown on a device, and the current version of the paper has since corrected several of them. See the limits document in the [idea repository](https://github.com/rebel-leap/WB-Pixel).
+
 - True black at S = 100% (full closure).
 - Continuous gradation; with a 32-bit DAC the number of levels reaches 2³² ≈ 4.3 billion.
 - Higher efficiency for dark colours, since they are made by increasing absorption.

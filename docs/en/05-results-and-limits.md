@@ -10,7 +10,7 @@ This file says plainly what the current physical model achieves and what it does
 - Default bands: red 645/110, green 534/95, blue 446/79 nm.
 - Difference metric: CIEDE2000.
 
-## Table: paper colour versus what physics delivers
+## Table: paper colour versus what the model delivers
 
 | S | Paper colour (RGB) | Physical output (RGB) | ΔE₀₀ | Absorption: red / green / blue / neutral |
 |---|---|---|---|---|
@@ -33,8 +33,8 @@ For comparison, with the initial broad bands (620/130, 545/120, 450/120): mean 4
 
 ## What do these numbers mean?
 
-1. **The idea works for light, medium and dark colours**: white, orange, violet, deeper cyan, grey and black come out almost exactly from a single layer.
-2. **Highly saturated colours are hard**: pure red and pure green need a sharp cut in wavelength (from “passes entirely” to “absorbed entirely” within a few nanometres). Smooth Gaussian bands cannot do that. In a real material the answer is narrower absorption bands with sharper edges — exactly a specification a lab can aim for.
+1. **In this ideal model, some colours come out almost exactly**: white, orange, violet, deeper cyan, grey and black. This assumes a layer whose three absorption bands can be set separately, and no optical loss. It does not show that a real layer can do it.
+2. **Highly saturated colours are hard**: pure red and pure green need a sharp cut in wavelength (from “passes entirely” to “absorbed entirely” within a few nanometres). Smooth Gaussian bands cannot do that. A real material would need narrower absorption bands with sharper edges. We do not know whether one exists.
 3. **The physical red at S = 0.3 leans orange** (222, 57, 0). In practice this can be accepted, or the table re-engineered.
 
 ## Open questions in the paper itself
@@ -45,13 +45,13 @@ These are points any scientist will ask about, and the simulator shows them with
 S is one number, so it traces **a single path** through colour space. An ordinary screen needs three dimensions to show any colour (lightness, hue and saturation are independent). When analysing a natural image, colours that are not on the path (skin, mid grey, dark green) are mapped to the nearest colour on the path, with large error. Inside the simulator itself the solution uses **three independent absorption bands**; this suggests a device that displays all colours needs three independent controls rather than one number.
 
 ### 2. Blue light
-The paper says wavelengths 400–450 nm are “absorbed at every level”. But white at S = 0 and blue at S = 0.5 need exactly these wavelengths; without them white is not white and blue is not blue. In the simulator the input white contains blue like any D65 white, visible in the spectrum plot. Eye protection is partly possible by reducing the very short blue (400–420 nm) while accepting a slight change in the white — a design question worth separate study.
+The paper says wavelengths 400–450 nm are “absorbed at every level”. But white at S = 0 and blue at S = 0.5 need exactly these wavelengths; without them white is not white and blue is not blue. In the simulator the input white contains blue like any D65 white, visible in the spectrum plot. The very short blue (400–420 nm) could be reduced while accepting a slight change in the white. Whether that benefits the eye is not established.
 
 ### 3. Direction of absorption with S
 The paper says “as S increases, absorption increases”. But the table passes through blue (S = 0.5, luminance Y ≈ 0.07) then green (S = 0.6, Y ≈ 0.5), so the output light increases over this stretch even though S increases. Either S is not an “amount of absorption” but a “position along the colour path”, or the table should be re-ordered.
 
 ### 4. Precision
-The paper mentions a 32-bit DAC (over 4 billion levels). The simulator uses 801 levels because ΔE between consecutive levels is usually smaller than the eye can distinguish. Real precision is set by the noise of the material and the electrical control, and can only be measured on a real prototype.
+The paper mentions a 32-bit DAC (over 4 billion levels). The simulator uses 801 levels because ΔE between consecutive levels is usually small: 0.48 on average, below 1 for 91% of the steps, and 3.0 at most. Real precision is set by the noise of the material and the electrical control, and can only be measured on a real prototype.
 
 ## Limits of the simulator
 

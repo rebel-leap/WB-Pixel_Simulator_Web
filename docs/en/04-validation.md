@@ -2,17 +2,17 @@
 
 **English** · [العربية](../ar/04-validation.md)
 
-## What do 29/29 and 5/5 mean?
+## What do 31/31 and 5/5 mean?
 
-The top bar shows a “Validation: 29/29” badge. It is a **self-test counter**: the simulator checks its own mathematics against reference values known worldwide.
+The top bar shows a “Validation: 31/31” badge. It is a **self-test counter**: the simulator checks its own mathematics. Three of the tests compare it with published CIE values.
 
-- **29/29**: all twenty-nine tests passed.
-- **27/29**, for example: 27 passed and 2 failed; find out why before trusting the results.
+- **31/31**: all thirty-one tests passed.
+- **29/31**, for example: 29 passed and 2 failed; find out why before trusting the results.
 - **5/5**: the five spectral-equation tests passed (the “Check spectral model” button in the validation section).
 
-Passing the tests means the **calculations are correct**. It does not mean the device idea is proven physically; that needs a real prototype to be measured. See [08 Trust](08-trust.md).
+Passing means that **the calculations we test give the expected values**. It is not proof that the program has no errors, and it does not mean the device idea is proven physically; that needs a real prototype to be measured. See [08 Trust](08-trust.md).
 
-## The validation suite (29 tests)
+## The validation suite (31 tests)
 
 ### Converter — 8 tests (the paper's colour table)
 
@@ -59,9 +59,9 @@ R01–R03 compare the simulator **with published reference values**. R04 is a se
 | S01 | Mean and standard deviation of [1, 2, 3, 4, 5] = 3 and √2 |
 | G01 | A 4×3 array builds 12 white sheets, 12 black sheets and 12 preview sheets (the preview is not a physical layer), and disposal is safe to repeat |
 
-### Optical loss — 8 tests
+### Optical loss — 10 tests
 
-They use fixed reference values, not your current settings. L02 and L03 compare with numbers worked out separately by hand. See [09 Optical loss](09-optical-loss.md).
+They use fixed reference values, not your current settings. L02 and L03 compare with numbers from a separate calculation outside the site. See [09 Optical loss](09-optical-loss.md).
 
 | ID | Test | Expected |
 |---|---|---|
@@ -73,8 +73,10 @@ They use fixed reference values, not your current settings. L02 and L03 compare 
 | L06 | Fresnel and Beer–Lambert equations | Glass 4%, silver 98.3%, 110 nm ITO 2.1% |
 | L07 | Glass reflection of the measured cell is not counted twice | 65.6% in, 65.6% out |
 | L08 | The measurement cards and the loss table give the same numbers | Light < 10⁻⁹, L\*a\*b\* < 0.02 (two standard roundings of D65 differ by 0.014) |
+| L09 | The calculated material specification meets the targets when entered back | 20:1, ΔE₀₀ 3 and 44% white |
+| L10 | Surface reflection limits reflective contrast, and a coating raises the limit | 5.64 to 11.32, limit 8.70 on plain glass |
 
-These tests show that the arithmetic is right. They do not show that a real device would reach these values.
+These tests check the arithmetic only. They do not show that a real device would reach these values.
 
 ## Spectral model check (5 tests)
 
@@ -94,7 +96,7 @@ These check **the current physical solution**, with the bands or with the measur
 
 An earlier version gave 15/17 because two tests required things the paper does not say:
 - The **old C04** required luminance to fall steadily with S. But the paper's table passes through blue (dark) then green (bright), so luminance must rise in the middle.
-- The **old C06** required 801 different colours on an 8-bit screen, which is mathematically impossible.
+- The **old C06** required 801 different colours on an 8-bit screen, which is impossible for this table: it gives only 783.
 
 They were changed to check what the paper actually says.
 

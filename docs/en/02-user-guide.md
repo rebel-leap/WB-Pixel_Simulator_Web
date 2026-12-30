@@ -11,9 +11,9 @@ Fastest way to learn: press **“? Getting started”** in the top bar, then **�
 | wB logo | Project logo |
 | 801 levels | Number of S values in the simulation (step 1/800) |
 | ΔE₀₀ | Distance of the current colour from the paper colour; green within tolerance, red beyond it |
-| Validation: 29/29 | Result of the last run of the self-test suite |
+| Validation: 31/31 | Result of the last run of the self-test suite |
 | Getting started | Tour, full check, glossary, test plan |
-| Run validation | Runs the 29 tests |
+| Run validation | Runs the 31 tests |
 | Lab report | Full printable report; save as PDF/HTML |
 | Export | Session JSON, CSV for protocol/spectrum/audit, SVG figures, PNG snapshot, BibTeX |
 | ? | Keyboard shortcuts |
@@ -26,7 +26,7 @@ The interface is English by default (left to right) and fully Arabic (right to l
 ## Side panel
 
 ### Sample under test
-- **S slider**: from 0 (white) to 1 (black). The slider colours are the **physical output colours**, not the table colours.
+- **S slider**: from 0 (white) to 1 (black). The slider colours are the **output colours calculated by the model**, not the table colours.
 - **Raw value**: S multiplied by one million (420000 = 0.42) for precise input.
 - **Anchor swatches**: jump to S = 0, 0.1, 0.2 … 1 as in the paper's table.
 - **Sample line**: the large swatch is the **physical output**, the small strip beside it is the **paper target**. Below are RGB and HEX, and “outside sRGB” if the physical colour is wider than ordinary screens can show. The Pass/Fail badge compares ΔE with the tolerance.
@@ -34,7 +34,7 @@ The interface is English by default (left to right) and fully Arabic (right to l
 ### Pixel structure
 - The two layers: universal white and the black control layer.
 - **Output preview**: a third sheet in the 3D view that only shows colour; it is **not a physical layer**.
-- **Layer separation**: 0 = bonded, as in the real device; raise it to pull the layers apart.
+- **Layer separation**: 0 = bonded, as in the paper's design; raise it to pull the layers apart.
 
 ### Calibration & photometry
 | Item | Meaning |
@@ -62,6 +62,8 @@ File formats are in [06 For labs](06-for-labs.md). Imported data is saved with t
 - **Include optical loss**: off by default, which means an ideal device. The chip in the top bar always shows the state.
 - **Light source**: backlit (light crosses the layer once) or reflective (room light, twice).
 - **Preset values**: lowest, typical or highest loss from published sources. You can also move each slider yourself.
+- **Anti-reflection coating**: switches the surface reflection between 4% and 0.65%.
+- **What must the material achieve?** (card in 02 Spectral analysis): choose a contrast, colour or white target and read the required cell.
 - Results appear in 02 Spectral analysis: two charts and the “Light budget after loss” card. Details and sources: [09 Optical loss](09-optical-loss.md).
 
 ### Analysis settings
@@ -77,7 +79,7 @@ Researcher and institution are **empty by default**; they appear in reports and 
 ### 01 Measurement & 3D model
 - The pixel model rotates automatically; drag to rotate, wheel to zoom, double-click to reset the camera.
 - The coloured ring around the base shows the physical colours of S from 0 to 1; the small bead marks the current S.
-- **The fourteen cards** (all computed from the light that actually leaves the pixel):
+- **The fourteen cards** (all calculated from the output light of the model):
 
 | Card | Meaning |
 |---|---|
@@ -114,7 +116,7 @@ Every plot can be exported as SVG or PNG.
 
 ### 04 Image analysis
 - Open or drop an image (PNG, JPG, WEBP). It is downscaled to at most 800 pixels and never leaves your device.
-- Each pixel is replaced by **the closest colour WB-Pixel can physically produce** among the 801 levels, and the difference is measured.
+- Each pixel is replaced by **the closest colour the model gives** among the 801 levels, and the difference is measured.
 - Three views: reference, reproduced, ΔE heat map; plus a ΔE distribution and summary statistics.
 
 ### 05 Measurement protocol
@@ -123,9 +125,9 @@ Every plot can be exported as SVG or PNG.
 - **The CSV file contains, for every S: output colour, paper colour, absorption of the four components, L\*a\*b\*, xy, luminance, OD and ΔE.**
 
 ### 06 Validation & audit
-- **Run validation suite**: 29 tests for the converter, metrology, independent reference data, solver, statistics, 3D model and optical loss.
+- **Run validation suite**: 31 tests for the converter, metrology, independent reference data, solver, statistics, 3D model and optical loss.
 - **Check spectral model**: 5 tests of the equation `I_out = I_in × [1 − A]`.
-- **Audit log**: every change with its time; filterable and exportable as CSV.
+- **Audit log**: changes with their time, the latest 600 entries; filterable and exportable as CSV.
 - **Methods notes & references** and a BibTeX button. At the top are the model version and parameter fingerprint for reproducing results.
 
 Test details are in [04 Validation](04-validation.md).
@@ -149,4 +151,4 @@ Test details are in [04 Validation](04-validation.md).
 
 ## Saving your work
 
-The session is saved automatically in your browser and restored when you return. To move it to another machine: “Export → Full session state (JSON)”, then “Import session state”. On import the site recomputes the results and re-runs the tests on your machine, so nothing from the file is shown without being recalculated.
+The session is saved automatically in your browser and restored when you return. To move it to another machine: “Export → Full session state (JSON)”, then “Import session state”. On import the site recomputes the results and re-runs the tests on your machine, so results written in the file are not trusted.

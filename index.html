@@ -24,7 +24,7 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F4F6FA">
-<meta name="description" content="WB-Pixel Research Console — منصة قياس ومعايرة وتحقق لتقنية العرض بالطرح اللوني من القاعدة البيضاء">
+<meta name="description" content="WB-Pixel Research Console — محاكٍ لمفهوم العرض بالطرح اللوني من القاعدة البيضاء، يحسب جهازاً افتراضياً">
 <meta name="author" content="Mohammed Haider Abduljabbar">
 <title>WB-Pixel Research Console — منصة القياس والتحقق</title>
 <link id="favicon" rel="icon" type="image/x-icon" href="assets/images/logo.ico">
@@ -255,9 +255,10 @@
               <button type="button" data-preset="high">أكبر فقد</button>
             </div>
             <div class="ctl"><div class="ctl-head"><label for="loss-open">نفاذية الخلية وهي مفتوحة</label><output id="loss-open-v" class="mono"></output></div><input id="loss-open" class="rng blue" type="range" min="5" max="100" step="0.1"></div>
-            <div class="ctl"><div class="ctl-head"><label for="loss-closed">نفاذية الخلية وهي مغلقة</label><output id="loss-closed-v" class="mono"></output></div><input id="loss-closed" class="rng ink" type="range" min="0" max="60" step="0.1"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-closed">نفاذية الخلية وهي مغلقة</label><output id="loss-closed-v" class="mono"></output></div><input id="loss-closed" class="rng ink" type="range" min="0" max="60" step="0.001"></div>
             <div class="ctl"><div class="ctl-head"><label for="loss-aperture">فتحة البكسل</label><output id="loss-aperture-v" class="mono"></output></div><input id="loss-aperture" class="rng cyan" type="range" min="5" max="100" step="1"></div>
             <div class="ctl"><div class="ctl-head"><label for="loss-surface">انعكاس كل سطح زجاج</label><output id="loss-surface-v" class="mono"></output></div><input id="loss-surface" class="rng violet" type="range" min="0" max="10" step="0.05"></div>
+            <label class="sw" for="loss-ar"><span>طلاء مانع للانعكاس</span><input id="loss-ar" type="checkbox"><i></i></label>
             <div class="ctl"><div class="ctl-head"><label for="loss-electrode">امتصاص كل قطب شفاف</label><output id="loss-electrode-v" class="mono"></output></div><input id="loss-electrode" class="rng amber" type="range" min="0" max="15" step="0.1"></div>
             <div class="ctl"><div class="ctl-head"><label for="loss-glass">امتصاص الزجاج في كل مرور</label><output id="loss-glass-v" class="mono"></output></div><input id="loss-glass" class="rng green" type="range" min="0" max="10" step="0.01"></div>
             <div class="ctl"><div class="ctl-head"><label for="loss-scatter">تشتت إضافي في كل مرور</label><output id="loss-scatter-v" class="mono"></output></div><input id="loss-scatter" class="rng magenta" type="range" min="0" max="30" step="0.5"></div>
@@ -416,7 +417,7 @@
           <div class="figure">
             <div class="fig-head"><h3>مخطط CIE 1931</h3><span class="mono">x, y</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="cie" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="cie" data-fmt="svg">SVG</button></div></div>
             <div class="fig-body"><canvas id="chart-cie">مخطط CIE</canvas></div>
-            <p class="fig-note">مسار ألوان الورقة مقابل مسار الضوء الخارج فعلاً — الفارق بينهما هو ما لا تستطيع نطاقات الامتصاص الحالية تحقيقه.</p>
+            <p class="fig-note">مسار ألوان الورقة مقابل مسار الضوء الخارج المحسوب — الفارق بينهما هو ما لا تستطيع نطاقات الامتصاص الحالية تحقيقه.</p>
           </div>
           <div class="figure">
             <div class="fig-head"><h3>الخطوة الإدراكية عبر المدى</h3><span class="mono">ΔE</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="steps" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="steps" data-fmt="svg">SVG</button></div></div>
@@ -439,6 +440,18 @@
         <div class="table-card" id="loss-card">
           <div class="tc-head"><h3>ميزانية الضوء بعد الفقد</h3><span class="mono" id="loss-mode-label">—</span></div>
           <div id="loss-report" class="loss-report"></div>
+        </div>
+        <div class="table-card" id="need-card">
+          <div class="tc-head"><h3>ماذا يجب أن تحقق المادة؟</h3><span class="mono" id="need-mode">—</span></div>
+          <div class="loss-report">
+            <div>
+              <p>اختر الهدف، فيحسب الموقع أسوأ طبقة ما زالت تحققه. الحساب معكوس: من النتيجة إلى مواصفة المادة.</p>
+              <div class="ctl"><div class="ctl-head"><label for="need-contrast">التباين المطلوب</label><output id="need-contrast-v" class="mono"></output></div><input id="need-contrast" class="rng red" type="range" min="2" max="200" step="1" value="20"></div>
+              <div class="ctl"><div class="ctl-head"><label for="need-de">أكبر متوسط ΔE₀₀ مقبول</label><output id="need-de-v" class="mono"></output></div><input id="need-de" class="rng magenta" type="range" min="1" max="15" step="0.1" value="3"></div>
+              <div class="ctl"><div class="ctl-head"><label for="need-white">الأبيض المطلوب</label><output id="need-white-v" class="mono"></output></div><input id="need-white" class="rng blue" type="range" min="5" max="95" step="1" value="44"></div>
+            </div>
+            <div id="need-report"></div>
+          </div>
         </div>
         <div class="table-card">
           <div class="tc-head"><h3>ملخّص إحصائي للمسح</h3><span class="mono" id="analysis-n">41 عيّنة</span></div>
@@ -561,7 +574,7 @@
       <div id="view-protocol" class="view hidden">
         <div class="view-head">
           <div class="vh-title"><i class="dot d-cyan"></i><h1>بروتوكول القياس الدفعي</h1></div>
-          <p class="vh-sub">مسح منهجي قابل للتكرار عبر مدى S. كل صف عيّنة مستقلة قابلة للاستبعاد أو التصدير أو التطبيق على المجسم.</p>
+          <p class="vh-sub">مسح منهجي قابل للتكرار عبر مدى S. كل صف عيّنة محسوبة قابلة للاستبعاد أو التصدير أو التطبيق على المجسم.</p>
         </div>
         <div class="proto-bar">
           <div class="row">

@@ -83,7 +83,7 @@ If another icon appears after deployment, the cause is usually the browser cache
 
 ## Compatibility
 
-- Modern browsers supporting ES modules and `importmap`: current versions of Chrome, Edge, Firefox and Safari.
+- Needs a modern browser with ES modules and `importmap`. We tested it in Chromium browsers only (Edge). It should work in current Firefox and Safari, but we have not tried them, nor a real phone.
 - The 3D view needs WebGL2; without it every other section still works and a fallback message appears.
 - The interface is responsive: a side control panel beside the view on wide screens, and a single column with a horizontal section strip below 1080 px and on phones.
 

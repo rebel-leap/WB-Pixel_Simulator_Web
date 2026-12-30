@@ -491,16 +491,19 @@ export const LOSS_LIMITS = Object.freeze({
 
 export const LOSS_PRESETS = Object.freeze({
   transmissive: Object.freeze({
-    low: Object.freeze({ aperture: 70, open: 75, closed: 10, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 0, mirror: 0 }),
+    low: Object.freeze({ aperture: 70, open: 76, closed: 0.001, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 0, mirror: 0 }),
     typical: Object.freeze({ aperture: 55, open: 65.6, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.15, scatter: 0, outcoupling: 0, mirror: 0 }),
     high: Object.freeze({ aperture: 40, open: 60, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.7, scatter: 0, outcoupling: 0, mirror: 0 })
   }),
   reflective: Object.freeze({
-    low: Object.freeze({ aperture: 95, open: 75, closed: 10, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 5, mirror: 1.7 }),
+    low: Object.freeze({ aperture: 95, open: 76, closed: 0.001, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 5, mirror: 1.7 }),
     typical: Object.freeze({ aperture: 90, open: 65.6, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.15, scatter: 0, outcoupling: 12.5, mirror: 8.5 }),
     high: Object.freeze({ aperture: 85, open: 60, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.7, scatter: 0, outcoupling: 20, mirror: 8.5 })
   })
 });
+
+export const SURFACE_PLAIN = 4;
+export const SURFACE_COATED = 0.65;
 
 export function defaultLoss() {
   return { on: false, mode: 'transmissive', ...LOSS_PRESETS.transmissive.typical };
@@ -1254,6 +1257,53 @@ export function measure(s, ideal, context) {
   };
 }
 
+function contrastWithReflection(white, black, L, opt) {
+  const front = L.reflective ? L.front : (L.front * opt.ambient) / (Math.PI * opt.peak);
+  return black + front > 0 ? (white + front) / (black + front) : Infinity;
+}
+
+export function lossFigures(context, patch) {
+  const L = resolveLoss({ ...context, material: null, loss: { ...context.loss, ...patch, on: true } });
+  const black = L.K * Math.pow(L.lo, L.passes);
+  return { white: L.white, black, contrast: black > 0 ? L.white / black : Infinity, contrastRoom: contrastWithReflection(L.white, black, L, context.opt) };
+}
+
+export function materialTargets(context, targets) {
+  const ctx = { ...context, material: null, loss: { ...context.loss, on: true } };
+  const L = resolveLoss(ctx);
+  const front = L.reflective ? L.front : 0;
+  const cell = (T) => T * CELL_GLASS * 100;
+  const out = {};
+
+  const black = (L.white + front) / targets.contrast - front;
+  out.contrast = black < 0
+    ? { possible: false, best: (L.white + front) / front }
+    : { possible: true, closed: Math.min(cell(L.hi), cell(Math.pow(black / L.K, 1 / L.passes))) };
+
+  const open = Math.pow(targets.white / 100 / L.K, 1 / L.passes);
+  out.white = open > 1 ? { possible: false, best: L.K * 100 } : { possible: true, open: cell(open) };
+
+  const meanDe = (closed) => designError(ctx.emitter, { ...ctx, loss: { ...ctx.loss, closed } }, 81).mean;
+  const floor = meanDe(0);
+  if (floor > targets.de) {
+    out.de = { possible: false, best: floor };
+  } else {
+    let good = 0;
+    let bad = Math.min(ctx.loss.open, 100);
+    if (meanDe(bad) <= targets.de) good = bad;
+    for (let i = 0; i < 14 && bad - good > 0.005; i += 1) {
+      const mid = (good + bad) / 2;
+      if (meanDe(mid) <= targets.de) good = mid;
+      else bad = mid;
+    }
+    out.de = { possible: true, closed: good, best: floor };
+  }
+
+  const limits = [out.contrast, out.de];
+  out.closed = limits.every((x) => x.possible) ? Math.min(out.contrast.closed, out.de.closed) : null;
+  return out;
+}
+
 export function lossSummary(context) {
   const L = resolveLoss(context);
   if (!L) return null;
@@ -1274,8 +1324,7 @@ export function lossSummary(context) {
     sum += table.de[i];
     sumIdeal += ideal.de[i];
   }
-  const room = outputNits(white, context) / Math.max(outputNits(black, context), 1e-9);
-  return { L, table, ideal, steps, white, black, contrast: black > 0 ? white / black : Infinity, contrastRoom: room, meanDe: sum / table.N, meanDeIdeal: sumIdeal / ideal.N };
+  return { L, table, ideal, steps, white, black, contrast: black > 0 ? white / black : Infinity, contrastRoom: contrastWithReflection(white, black, L, context.opt), meanDe: sum / table.N, meanDeIdeal: sumIdeal / ideal.N };
 }
 
 export function heatColor(de, max) {

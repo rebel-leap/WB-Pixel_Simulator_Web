@@ -147,7 +147,7 @@ const LOSS_NAMES = {
 const LOSS_REFS = {
   transmissive: {
     aperture: ['den Boer، كتاب AMLCD: 40–70%. الوسط افتراض', 'den Boer, AMLCD book: 40–70%. Midpoint is an assumption'],
-    open: ['Talukder 2019 (65.6%)، Islam 2019 (75%)', 'Talukder 2019 (65.6%), Islam 2019 (75%)'],
+    open: ['Talukder 2019 (65.6%)، Strand 2021 (76%)', 'Talukder 2019 (65.6%), Strand 2021 (76%)'],
     surface: ['فرينل n=1.5 (4%)، Corning AR (0.65%)', 'Fresnel n=1.5 (4%), Corning AR (0.65%)'],
     electrode: ['محسوب من n,k: König 2014، Minenkov 2024', 'Computed from n,k: König 2014, Minenkov 2024'],
     glass: ['محسوب من k: SCHOTT N-BK7، Rubin 1985. السماكة 1.4 مم افتراض', 'Computed from k: SCHOTT N-BK7, Rubin 1985. 1.4 mm thickness is an assumption'],
@@ -182,8 +182,9 @@ function syncLoss() {
   for (const b of $('loss-preset').children) b.classList.toggle('on', b.dataset.preset === preset);
   for (const k of LOSS_KEYS) {
     $('loss-' + k).value = S.loss[k];
-    $('loss-' + k + '-v').textContent = Number(S.loss[k]).toFixed(k === 'glass' || k === 'surface' ? 2 : 1) + '%';
+    $('loss-' + k + '-v').textContent = Number(S.loss[k]).toFixed(k === 'closed' && S.loss[k] < 1 ? 3 : k === 'glass' || k === 'surface' ? 2 : 1) + '%';
   }
+  $('loss-ar').checked = S.loss.surface <= M.SURFACE_COATED;
   $('loss-reflective').classList.toggle('hidden', S.loss.mode !== 'reflective');
   $('loss-open').disabled = !!S.material;
   $('loss-closed').disabled = !!S.material;
@@ -223,12 +224,91 @@ function lossVerdict(q) {
   } else {
     out.push(cr < 5000
       ? L('التباين أقل بكثير من شاشة LCD جيدة (5000:1).', 'Contrast is far below a good LCD (5000:1).')
-      : L('التباين يبلغ مستوى شاشة LCD جيدة (5000:1).', 'Contrast reaches the level of a good LCD (5000:1).'));
+      : L('التباين يبلغ مستوى شاشة LCD جيدة (5000:1)، إن وُجدت المادة.', 'Contrast reaches the level of a good LCD (5000:1), if the material exists.'));
     out.push(q.white > 0.10
       ? L('الأبيض يمرّر ضوءاً أكثر من لوحة LCD ملونة (5–10%)، لأن التصميم بلا مستقطبات ولا مرشحات.', 'White passes more light than a colour LCD panel (5–10%), because the design has no polarisers or filters.')
       : L('الأبيض لا يمرّر ضوءاً أكثر من لوحة LCD ملونة (5–10%).', 'White passes no more light than a colour LCD panel (5–10%).'));
   }
   return out.join(' ');
+}
+
+const NEED = { contrast: 20, de: 3, white: 44 };
+let needKey = '';
+let needTimer = 0;
+
+function syncNeed() {
+  for (const k of Object.keys(NEED)) NEED[k] = Number($('need-' + k).value);
+  $('need-contrast-v').textContent = NEED.contrast + ':1';
+  $('need-de-v').textContent = NEED.de.toFixed(1);
+  $('need-white-v').textContent = NEED.white + '%';
+}
+
+function cellPercent(v, atLeast) {
+  const digits = v < 0.1 ? 3 : v < 10 ? 2 : 1;
+  const k = Math.pow(10, digits);
+  return ((atLeast ? Math.ceil(v * k - 1e-9) : Math.floor(v * k + 1e-9)) / k).toFixed(digits) + '%';
+}
+
+function renderNeed() {
+  syncNeed();
+  const host = $('need-report');
+  const reflective = S.loss.mode === 'reflective';
+  $('need-mode').textContent = S.loss.on && !S.material ? (reflective ? L('عاكس', 'Reflective') : L('مضاء من الخلف', 'Backlit')) : '—';
+  if (!S.loss.on || S.material) {
+    clearTimeout(needTimer);
+    needKey = '';
+    host.innerHTML = '<p>' + (S.material
+      ? L('لديك مادة مقاسة، فامتصاصها معروف. أزلها لتحسب مواصفة مادة مطلوبة.', 'A measured material is loaded, so its absorption is known. Remove it to calculate a required specification.')
+      : L('فعّل «احسب الفقد البصري» في اللوحة الجانبية أولاً.', 'Turn on “Include optical loss” in the side panel first.')) + '</p>';
+    return;
+  }
+  const key = M.physicsKey(ctx()) + JSON.stringify(NEED);
+  if (key === needKey) return;
+  needKey = key;
+  host.innerHTML = '<p>' + L('جارٍ الحساب…', 'Calculating…') + '</p>';
+  clearTimeout(needTimer);
+  needTimer = setTimeout(function () {
+    const r = M.materialTargets(ctx(), NEED);
+    const no = (text) => '<b>' + L('غير ممكن بهذه القيم. ', 'Not possible with these values. ') + '</b>' + text;
+    const rows = [
+      [L('التباين ', 'Contrast ') + NEED.contrast + ':1' + (reflective ? L(' مع انعكاس السطح', ' with the surface reflection') : ''),
+        r.contrast.possible ? L('نفاذية الخلية مغلقة لا تزيد على ', 'Closed cell transmittance ≤ ') + cellPercent(r.contrast.closed)
+          : no(L('انعكاس السطح وحده يمنع تجاوز ', 'The surface reflection alone prevents going above ') + r.contrast.best.toFixed(1) + ':1' + L(' حتى مع طبقة تُغلق تماماً.', ' even with a layer that closes completely.'))],
+      [L('متوسط ΔE₀₀ لا يزيد على ', 'Mean ΔE₀₀ ≤ ') + NEED.de.toFixed(1),
+        r.de.possible ? L('نفاذية الخلية مغلقة لا تزيد على ', 'Closed cell transmittance ≤ ') + cellPercent(r.de.closed)
+          : no(L('نطاقات الامتصاص نفسها لا تنزل تحت ', 'The absorption bands themselves cannot go below ') + r.de.best.toFixed(2) + '.')],
+      [L('الأبيض ', 'White ') + NEED.white + '%',
+        r.white.possible ? L('نفاذية الخلية مفتوحة لا تقل عن ', 'Open cell transmittance ≥ ') + cellPercent(r.white.open, true)
+          : no(L('الفتحة والزجاج والأقطاب لا تترك أكثر من ', 'Aperture, glass and electrodes leave no more than ') + r.white.best.toFixed(1) + '%.')]
+    ];
+    const summary = r.closed === null
+      ? L('أحد هدفي التباين واللون غير ممكن بهذه القيم. خفّضه، أو قلّل فقداً آخر.', 'The contrast or the colour target cannot be met with these values. Lower it, or reduce another loss.')
+      : L('يجب ألا تمرّر الخلية وهي مغلقة أكثر من ', 'When closed, the cell must pass no more than ') + cellPercent(r.closed) + L(' من الضوء.', ' of the light.');
+    const table = rows.map((q) => '<tr><td>' + q[0] + '</td><td>' + q[1] + '</td></tr>').join('');
+    const html = '<p class="verdict">' + summary + '</p><table><thead><tr><th>' + L('الهدف', 'Target') + '</th><th>' + L('المطلوب من الخلية (مع زجاجها)', 'Required from the cell (with its glass)') + '</th></tr></thead><tbody>' + table + '</tbody></table><p>' +
+      L('للمقارنة: خلية بصبغة سوداء تمرّر 17.4% وهي مغلقة (Talukder 2019). ونوافذ بترسيب معدني تنزل تحت 0.001% (Strand 2021)، لكنها تحتاج حتى نحو 3 دقائق لتُعتم ولونها محايد. ', 'For comparison: a cell with black dye passes 17.4% when closed (Talukder 2019). Windows that deposit metal go below 0.001% (Strand 2021), but need up to about 3 minutes to darken and are colour-neutral. ') +
+      L('هذه المواصفة تخص كمية الضوء فقط. وتبقى الحاجة إلى مادة يتغير لون امتصاصها مع S، ولا نعرف مادة كهذه.', 'This specification covers the amount of light only. A material whose absorption colour changes with S is still needed, and we know of none.') +
+      (S.cal.gr === 1 && S.cal.gg === 1 && S.cal.gb === 1 && !S.cal.or && !S.cal.og && !S.cal.ob ? '' : L(' ولا تشمل «انحراف المادة» الذي ضبطته.', ' It does not include the material deviation you have set.')) + '</p>';
+    host.innerHTML = html.replace(/\d[\d.]*%?–\d[\d.]*%?/g, '<bdi dir="ltr">$&</bdi>');
+  }, 200);
+}
+
+function coatingTable() {
+  const c = ctx();
+  const reflective = S.loss.mode === 'reflective';
+  const f = (v) => (v > 9999 ? '>9999' : v.toFixed(1)) + ':1';
+  const line = function (name, surface) {
+    const now = M.lossFigures(c, { surface });
+    const best = M.lossFigures(c, { surface, closed: 0 });
+    return '<tr' + (Math.abs(S.loss.surface - surface) < 1e-9 ? ' class="now"' : '') + '><td>' + name + '</td><td class="n">' + (now.white * 100).toFixed(1) + '%</td><td class="n">' + f(now.contrastRoom) + '</td><td class="n">' + f(best.contrastRoom) + '</td></tr>';
+  };
+  const a = M.lossFigures(c, { surface: M.SURFACE_PLAIN }).contrastRoom;
+  const b = M.lossFigures(c, { surface: M.SURFACE_COATED }).contrastRoom;
+  const gain = b / a;
+  return '<div class="scroll"><h4>' + L('أثر طلاء منع الانعكاس', 'Effect of an anti-reflection coating') + '</h4><table><thead><tr><th>' + L('السطح', 'Surface') + '</th><th>' + L('الأبيض', 'White') + '</th><th>' + L('التباين في ضوء الغرفة', 'Contrast in room light') + '</th><th>' + L('أقصى تباين لو أُغلقت الطبقة تماماً', 'Highest contrast if the layer closed completely') + '</th></tr></thead><tbody>' +
+    line(L('زجاج عادي (4%)', 'Plain glass (4%)'), M.SURFACE_PLAIN) + line(L('مع طلاء (0.65%)', 'With coating (0.65%)'), M.SURFACE_COATED) + '</tbody></table><p>' +
+    (gain > 1.2 ? L('الطلاء يضاعف التباين ', 'The coating multiplies contrast by ') + gain.toFixed(1) + L(' مرة هنا.', ' here.') : L('الطلاء لا يغيّر التباين كثيراً هنا، لأن الطبقة نفسها هي ما يحدّه.', 'The coating changes contrast little here, because the layer itself is what limits it.')) + ' ' +
+    (reflective ? L('يفترض الحساب أسوأ حالة: أن انعكاس السطح يصل إلى عينك كله. إمالة الشاشة تقلله.', 'The calculation assumes the worst case, that all of the surface reflection reaches your eye. Tilting the screen reduces it.') : L('محسوب عند الإضاءة المحيطة وذروة الإضاءة المختارتين.', 'Calculated at the chosen ambient illuminance and peak luminance.')) + '</p></div>';
 }
 
 function renderLoss() {
@@ -247,6 +327,7 @@ function renderLoss() {
   }
   plots.lossY.setSpec({ title: 'Light output', x: { min: 0, max: 1 }, y: { min: 0, max: 105 }, xLabel: 'شدّة الطرح S', yLabel: 'الضوء الخارج %', xDigits: 1, yDigits: 0, series: seriesY, vlines: [{ x: S.s, color: HUES.magenta, label: 'S', dash: [3, 3] }] });
   plots.lossC.setSpec({ title: 'Contrast', x: { min: 0, max: 1 }, y: { min: 0, max: cap }, xLabel: 'شدّة الطرح S', yLabel: 'التباين', xDigits: 1, yDigits: 0, series: seriesC, vlines: [{ x: S.s, color: HUES.magenta, label: 'S', dash: [3, 3] }] });
+  renderNeed();
   if (!q) {
     host.innerHTML = '<p class="wide">' + L('الفقد البصري غير مفعّل، فالنتائج المعروضة كلها لجهاز مثالي لا يمكن صنعه. فعّل «احسب الفقد البصري» في اللوحة الجانبية لترى تقديراً أقرب إلى الواقع.', 'Optical loss is off, so every result shown is for an ideal device that cannot be built. Turn on “Include optical loss” in the side panel for a more realistic estimate.') + '</p>';
     return;
@@ -276,7 +357,7 @@ function renderLoss() {
     '<div class="scroll"><h4>' + L('ألوان جدول الورقة', 'Colours of the paper table') + '</h4><table><thead><tr><th>S</th><th>' + L('اللون', 'Colour') + '</th><th>' + L('مثالي', 'Ideal') + '</th><th>' + L('مع الفقد', 'With loss') + '</th><th>' + L('الأبيض ÷ اللون', 'White ÷ colour') + '</th><th>ΔE₀₀</th></tr></thead><tbody>' + colours + '</tbody></table></div>' +
     '<div class="scroll"><h4>' + L('مقارنة بتقنيات موجودة', 'Compared with existing technologies') + '</h4><table>' + compare + '</table><p>' + source + '</p><p>' +
     L('متوسط ΔE₀₀ لكل المستويات: ', 'Mean ΔE₀₀ over all levels: ') + q.meanDeIdeal.toFixed(2) + ' → ' + q.meanDe.toFixed(2) + '.</p><p>' +
-    L('الألوان المعروضة منسوبة إلى أبيض الجهاز نفسه، كما تتكيف العين. ويفترض الحساب مادة يتغير لون امتصاصها مع S كما يلزم، ولا نعرف مادة كهذه. فالجهاز الحقيقي قد يكون أضعف.', 'Colours shown are relative to the device’s own white, as the eye adapts. The calculation assumes a material whose absorption colour changes with S as required, and we know of no such material. A real device may be weaker.') + '</p></div>';
+    L('الألوان المعروضة منسوبة إلى أبيض الجهاز نفسه، كما تتكيف العين. ويفترض الحساب مادة يتغير لون امتصاصها مع S كما يلزم، ولا نعرف مادة كهذه. فالجهاز الحقيقي قد يكون أضعف.', 'Colours shown are relative to the device’s own white, as the eye adapts. The calculation assumes a material whose absorption colour changes with S as required, and we know of no such material. A real device may be weaker.') + '</p></div>' + (S.material ? '' : coatingTable());
   host.innerHTML = html.replace(/\d[\d.]*%?(?: → |–)\d[\d.]*%?/g, '<bdi dir="ltr">$&</bdi>');
 }
 
@@ -1938,6 +2019,14 @@ function bind() {
     setLoss({ ...M.LOSS_PRESETS[S.loss.mode][b.dataset.preset] });
     lossChanged('مجموعة قيم جاهزة', b.dataset.preset);
   });
+  $('loss-ar').addEventListener('change', function () {
+    setLoss({ surface: $('loss-ar').checked ? M.SURFACE_COATED : M.SURFACE_PLAIN });
+    lossChanged('طلاء مانع للانعكاس', S.loss.surface);
+  });
+  for (const k of ['contrast', 'de', 'white']) {
+    $('need-' + k).addEventListener('input', function () { syncNeed(); renderNeed(); });
+    $('need-' + k).addEventListener('change', function () { log('فقد', 'ماذا يجب أن تحقق المادة؟', k + ' = ' + NEED[k]); });
+  }
   for (const k of LOSS_KEYS) {
     $('loss-' + k).addEventListener('input', function () {
       setLoss({ [k]: Number($('loss-' + k).value) });
