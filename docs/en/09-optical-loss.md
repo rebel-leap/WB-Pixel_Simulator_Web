@@ -95,7 +95,7 @@ The site runs the calculation backwards: you choose a target, and it finds the w
 - These are transmittances of the whole cell with its glass, as a laboratory would measure them.
 - The reflective contrast assumes the worst case, that all of the surface reflection reaches the eye.
 - This is a specification for the **amount** of light only. The layer must also change the colour it absorbs with S.
-- The ΔE₀₀ search uses 81 levels of S; the other tables use all 801. It ignores the “Material deviation” sliders.
+- The ΔE₀₀ search uses 81 levels of S; the other tables use all 801. It ignores the “Material deviation” sliders. With unusual absorption bands the answer still meets the target but can be slightly stricter than necessary.
 
 ## What could change the verdict
 
