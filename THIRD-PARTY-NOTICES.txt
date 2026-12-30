@@ -1,5 +1,5 @@
 THIRD-PARTY NOTICES / إشعارات الأطراف الثالثة
-WB-Pixel Simulator — Copyright (c) 2026 Mohammed Haider Abduljabbar
+WB-Pixel Simulator — Copyright (c) 2026 Mohammed Hayder Abduljabbar
 
 This project contains or uses the following third-party material. Each keeps its own license.
 يحتوي هذا المشروع على المواد التالية من أطراف أخرى، ولكل منها ترخيصه الخاص.
@@ -28,7 +28,7 @@ The fonts are used unmodified and are not sold on their own.
 3. Logo
 ----------------------------------------------------------------------
 File:      assets/images/logo.ico
-Copyright: (c) 2026 Mohammed Haider Abduljabbar
+Copyright: (c) 2026 Mohammed Hayder Abduljabbar
 License:   Creative Commons Attribution 4.0 International (CC BY 4.0)
 Full text: assets/images/logo.ico.LICENSE.txt
 
@@ -60,4 +60,4 @@ identify the material or standard concerned.
 5. The WB-Pixel concept
 ----------------------------------------------------------------------
 The WB-Pixel concept and its white paper: https://github.com/rebel-leap/WB-Pixel
-Author: Mohammed Haider Abduljabbar.
+Author: Mohammed Hayder Abduljabbar.

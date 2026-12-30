@@ -1,7 +1,7 @@
 Documentation license — Creative Commons Attribution 4.0 International (CC BY 4.0)
 ترخيص التوثيق — Creative Commons نسب المصنف 4.0 دولي (CC BY 4.0)
 
-Copyright (c) 2026 Mohammed Haider Abduljabbar
+Copyright (c) 2026 Mohammed Hayder Abduljabbar
 حقوق النشر (c) 2026 محمد حيدر عبدالجبار
 
 This license applies to the documentation files:

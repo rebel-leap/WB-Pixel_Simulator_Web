@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Mohammed Haider Abduljabbar
+Copyright (c) 2026 Mohammed Hayder Abduljabbar
 
 This license applies to the following source files of the WB-Pixel Simulator:
 - index.html
