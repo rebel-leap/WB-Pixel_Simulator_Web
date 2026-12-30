@@ -709,7 +709,7 @@ export function contrastRatio(y1, y2) {
 }
 
 export function opticalDensity(transmittance) {
-  return -Math.log10(Math.max(transmittance, 1e-6));
+  return Math.max(0, -Math.log10(Math.max(transmittance, 1e-6)));
 }
 
 export function statistics(values) {

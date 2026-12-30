@@ -76,7 +76,7 @@
   --line-2: #C9D3E4;
   --ink: #0D1526;
   --ink-2: #48566F;
-  --ink-3: #7C8AA3;
+  --ink-3: #5F6C84;
   --blue: #1B5CFF;
   --cyan: #0093AE;
   --green: #0E9F6E;
@@ -292,7 +292,7 @@ input, select, textarea {
 }
 
 .pill.bad {
-  color: var(--red);
+  color: #B42318;
   border-color: rgba(217, 45, 32, .35);
   background: rgba(217, 45, 32, .08);
 }
@@ -989,7 +989,7 @@ a.btn {
 }
 
 .gate.bad {
-  color: var(--red);
+  color: #B42318;
   background: rgba(217, 45, 32, .1);
   border-color: rgba(217, 45, 32, .3);
 }
@@ -2181,7 +2181,7 @@ table.data.compact th {
   padding: 2px 7px;
   border-radius: 99px;
   background: rgba(217, 45, 32, .12);
-  color: var(--red);
+  color: #B42318;
   font-family: var(--ui);
   font-weight: 600;
 }
@@ -2282,7 +2282,7 @@ table.data.compact th {
 
 .vtest.fail .badge {
   background: rgba(217, 45, 32, .13);
-  color: var(--red);
+  color: #B42318;
 }
 
 .vtest div {

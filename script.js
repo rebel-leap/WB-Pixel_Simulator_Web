@@ -651,7 +651,7 @@ function refreshCharts() {
         const dx = p.x - 0.3127;
         const dy = p.y - 0.329;
         const k = 0.045 / Math.max(Math.hypot(dx, dy), 1e-6);
-        return { x: p.x + dx * k, y: p.y + dy * k, text: String(p.nm), color: '#7C8AA3' };
+        return { x: p.x + dx * k, y: p.y + dy * k, text: String(p.nm), color: '#5F6C84' };
       })
     });
     const N2 = Math.min(201, S.analysis.n * 2);
@@ -1290,7 +1290,7 @@ function renderAudit() {
   $('audit-body').innerHTML = rows.map(function (e) {
     return '<tr><td>' + esc(new Date(e.t).toLocaleTimeString('en-GB')) + '</td><td>' + esc(e.kind) +
       '</td><td style="font-family:var(--ui)">' + esc(e.event) + '</td><td>' + esc(e.value) + '</td></tr>';
-  }).join('') || '<tr><td colspan="4" style="text-align:center;color:#7C8AA3;padding:18px">لا توجد أحداث مطابقة</td></tr>';
+  }).join('') || '<tr><td colspan="4" style="text-align:center;color:#5F6C84;padding:18px">لا توجد أحداث مطابقة</td></tr>';
 }
 
 function renderMethods() {
@@ -1670,6 +1670,7 @@ function buildReport() {
       loss: lossText()
     },
     versionText: L('إصدار الموقع ', 'Site version ') + SITE_VERSION,
+    lossNote: S.loss.on ? L('الفقد البصري مفعّل: العبور الكامل والإغلاق التام أعلاه يخصّان الطبقة المثالية. أما أرقام الضوء والألوان في هذا التقرير فتشمل الفقد.', 'Optical loss is on: the full transmission and full closure above apply to the ideal layer. The light and colour figures in this report include the loss.') : '',
     date: new Date().toLocaleString('en-GB')
   });
   $('report').classList.remove('hidden');
@@ -2364,9 +2365,9 @@ function bind() {
       'th{background:#EEF2F8}.figs{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
       '.figs figure{border:1px solid #E1E7F1;padding:8px;margin:0}.figs svg{width:100%;height:auto}' +
       '.mono{font-family:monospace}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}' +
-      '.meta div{border:1px solid #E1E7F1;padding:8px}.meta b{display:block;font-size:11px;color:#7C8AA3}' +
+      '.meta div{border:1px solid #E1E7F1;padding:8px}.meta b{display:block;font-size:11px;color:#5F6C84}' +
       '.lead{color:#48566F}.ar{font-family:Tahoma,sans-serif}' +
-      '.sig{margin-top:20px;border-top:1px solid #E1E7F1;padding-top:10px;font-size:11px;color:#7C8AA3}';
+      '.sig{margin-top:20px;border-top:1px solid #E1E7F1;padding-top:10px;font-size:11px;color:#5F6C84}';
     const docLang = L('ar', 'en');
     const html = '<!DOCTYPE html><html lang="' + docLang + '" dir="' + (docLang === 'ar' ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' +
       'WB-Pixel report</title><style>' + css + '</style></head><body>' + $('report-body').innerHTML + '</body></html>';

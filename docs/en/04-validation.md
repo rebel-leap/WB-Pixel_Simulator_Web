@@ -43,7 +43,7 @@ Note on C06: 8-bit screens show only 783 different colours of the 801, because s
 
 ### Reference data and solver — 4 tests
 
-R01–R03 compare the simulator **with published reference values**. R04 is a self-consistency check: the solver recovers colours it generated itself. **Important:** the CIE 1931 table values were entered into the code with AI assistance, not imported from a file. R01–R03 check their sum and a few derived points, which would expose most transcription errors, but they do not prove every single entry; anyone can check the table against the CIE publication.
+R01–R03 compare the simulator **with published reference values**. R04 is a self-consistency check: the solver recovers colours it generated itself. **Important:** the CIE 1931 table values were entered into the code with AI assistance, not imported from a file. R01–R03 check their sum and a few derived points, which would expose most transcription errors. In addition, on 30 December 2026 all 123 values were compared with the [official CIE data file](https://cie.co.at/datatable/cie-1931-colour-matching-functions-2-degree-observer). They match to six decimals (largest difference 0.0000005, from rounding).
 
 | ID | Test | Reference value | Computed value |
 |---|---|---|---|

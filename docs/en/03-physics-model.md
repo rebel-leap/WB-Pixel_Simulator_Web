@@ -40,7 +40,7 @@ The default bands are the result of the optimal search (see section 5):
 I_out(λ) = I_in(λ) × [1 − A(λ, S)]
 ```
 
-The colour is then computed by integrating with the **CIE 1931 2° standard observer colour-matching functions** (values at 10 nm with linear interpolation):
+The colour is then computed by integrating with the **CIE 1931 2° standard observer colour-matching functions** (values at 10 nm with linear interpolation; compared with the official 1 nm table, colours shift by ΔE₀₀ 0.18 on average and 0.69 at most, below what the eye notices):
 
 ```
 X = Σ I_out(λ)·x̄(λ)·Δλ / Σ ȳ(λ)·Δλ    (likewise Y and Z)

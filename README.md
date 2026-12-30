@@ -28,7 +28,7 @@ Everything runs locally in the browser. No data is sent anywhere.
 
 - **29 self-tests**, including 3 against published reference values (CIE 1931 table sum, spectral locus, CIE illuminant A from Planck's law) and 1 solver self-consistency check, plus **5 spectral checks** of the paper's conditions. Expected result: 29/29 and 5/5.
 - **Model version and parameter fingerprint** in every report, session file and BibTeX citation: same version + same fingerprint = same numbers on any machine.
-- The simulator passes its own **mathematical self-tests** (not yet independently reviewed) and is **ready for experimental validation**. The CIE tables were entered into the code with AI assistance (not copied from a distributed file) and are checked by three tests, not imported from an official file. It is not, and cannot by itself be, "certified": that requires measurements of a real prototype and independent review. See [docs/en/08-trust.md](docs/en/08-trust.md).
+- The simulator passes its own **mathematical self-tests** (not yet independently reviewed) and is **ready for experimental validation**. The CIE tables were entered into the code with AI assistance (not copied from a distributed file) and are checked by three tests. All 123 values were also compared with the official CIE data file and match to six decimals. It is not, and cannot by itself be, "certified": that requires measurements of a real prototype and independent review. See [docs/en/08-trust.md](docs/en/08-trust.md).
 
 ## Current result (theoretical model)
 

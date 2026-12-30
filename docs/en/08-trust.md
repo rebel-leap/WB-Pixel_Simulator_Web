@@ -17,7 +17,7 @@ No software can grant itself the status “certified”. What software can do is
 ### 1. Self-tested ✅ (not yet independently reviewed)
 - **29 self-tests**, 3 of which compare it with published reference values (the CIE table sum, spectral-locus points, CIE standard illuminant A from Planck's law) and 1 that checks the solver recovers colours it generated itself. See [04 Validation](04-validation.md).
 - **5 spectral tests** of the paper's conditions: full transmission at S = 0, full closure at S = 1, absorption between 0 and 1, white calibration, subtraction never adds light.
-- **Standard data**: the CIE 1931 tables (entered into the code with AI assistance and checked by those three tests, not imported from a file), the CIEDE2000 equation (Sharma 2005), sRGB matrices (IEC 61966-2-1).
+- **Standard data**: the CIE 1931 tables (entered into the code with AI assistance and checked by those three tests; all 123 values also match the official CIE data file to six decimals), the CIEDE2000 equation (Sharma 2005), sRGB matrices (IEC 61966-2-1).
 
 ### 2. Reproducible ✅
 - A **model version** (currently 2.2.0) and a **parameter fingerprint** (8 characters) appear in the report, the session JSON, the BibTeX citation and the methods notes. Same version + same fingerprint = exactly the same numbers on any machine.

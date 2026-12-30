@@ -523,7 +523,7 @@ const EN = new Map(Object.entries({
   '1 − S. متوسط النفاذية الطيفية هو متوسط (1 − A) عبر النطاق المرئي.': '1 − S. Mean spectral transmittance is the mean of (1 − A) across the visible range.',
   'OD — الكثافة البصرية': 'OD — optical density',
   'سماكة الطبقة السوداء لوغاريتمياً: OD 3 يعني نفاذية 1/1000.': 'Logarithmic darkness of the layer: OD 3 means a transmittance of 1/1000.',
-  'حرارة اللون بالكلفن: 2800K دافئ، 6500K نهاري محايد (D65). تُعرَّف فقط للألوان القريبة من الأبيض (Duv ≤ 0.05)، وتظهر «غير معرّفة» لغيرها.': 'Colour temperature in kelvin: 2800 K warm, 6500 K neutral daylight (D65). Defined only for colours near white (Duv ≤ 0.05); shown as “undefined” otherwise.',
+  'حرارة اللون بالكلفن: 2800K دافئ، 6500K نهاري محايد (D65). تُعرَّف فقط للألوان القريبة من الأبيض (Duv ≤ 0.05)، وتظهر «غير معرّفة» لغيرها.': 'Colour temperature in kelvin: 2800 K warm, 6500 K neutral daylight (D65). Defined only for colours near white (Duv ≤ 0.05); shown as “Not defined” otherwise.',
   'موقع اللون على الخريطة اللونية المعيارية الثنائية.': 'Position of the colour on the standard two-dimensional chromaticity diagram.',
   'λd — الطول السائد': 'λd — dominant wavelength',
   'طول الموجة الأحادية الأقرب للونك؛ وصف فيزيائي بدل الأسماء. الألوان الأرجوانية ليس لها طول سائد، فيُعرض طولها المتمّم مسبوقاً بالحرف c.': 'The monochromatic wavelength closest to your colour — a physical description instead of names. Purple colours have no dominant wavelength, so the complementary one is shown with the prefix c.',

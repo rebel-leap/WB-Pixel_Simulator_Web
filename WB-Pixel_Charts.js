@@ -83,7 +83,7 @@ function buildList(spec, W, H) {
       x: px,
       y: y1 + 16,
       s: spec.xFmt ? spec.xFmt(v) : fmtNum(v, spec.xDigits === undefined ? 2 : spec.xDigits),
-      fill: '#7C8AA3',
+      fill: '#5F6C84',
       size: 9.5,
       align: 'center',
       font: MONO
@@ -100,7 +100,7 @@ function buildList(spec, W, H) {
       x: x0 - 7,
       y: py + 3.2,
       s: spec.yFmt ? spec.yFmt(v) : fmtNum(v, spec.yDigits === undefined ? 2 : spec.yDigits),
-      fill: '#7C8AA3',
+      fill: '#5F6C84',
       size: 9.5,
       align: 'end',
       font: MONO
@@ -179,7 +179,7 @@ function buildList(spec, W, H) {
       const px = sx(a.x);
       const py = sy(a.y);
       if (px < x0 - 24 || px > x1 + 24 || py < y0 - 12 || py > y1 + 12) continue;
-      L.push({ t: 'text', x: px, y: py, s: a.text, fill: a.color || '#7C8AA3', size: a.size || 8.5, align: a.align || 'center', font: MONO });
+      L.push({ t: 'text', x: px, y: py, s: a.text, fill: a.color || '#5F6C84', size: a.size || 8.5, align: a.align || 'center', font: MONO });
     }
   }
 
