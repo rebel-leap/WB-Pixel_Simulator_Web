@@ -26,6 +26,13 @@ import {
   spectralLocus,
   planckRadiance,
   solverRoundTrip,
+  resolveLoss,
+  lossSummary,
+  defaultLoss,
+  fresnelReflectance,
+  filmAbsorption,
+  LOSS_PRESETS,
+  CELL_GLASS,
   MODEL_VERSION
 } from './WB-Pixel_Metrology.js';
 
@@ -33,6 +40,7 @@ import { t } from './WB-Pixel_I18n.js';
 
 export const SCHEMA = 'wb-pixel/1.0';
 export const BUILD = '2026.12';
+export const SITE_VERSION = '1.1';
 export const REPOSITORY = 'https://github.com/rebel-leap/WB-Pixel';
 
 export function esc(value) {
@@ -110,7 +118,7 @@ function bibText(value) {
   return String(value === null || value === undefined ? '' : value).replace(/[{}\\]/g, '').trim();
 }
 
-export function bibtex(session, fp) {
+export function bibtex(session, fp, lossText) {
   const key = 'wbpixel_' + new Date().getFullYear() + (fp ? '_' + fp : '');
   const author = bibText(session.operator);
   const inst = bibText(session.institution);
@@ -121,8 +129,8 @@ export function bibtex(session, fp) {
     '  author       = {' + author + '},',
     '  year         = {' + new Date().getFullYear() + '},'
   ].concat(inst ? ['  institution  = {' + inst + '},'] : []).concat([
-    '  note        = {Protocol: ' + proto + '. Schema ' + SCHEMA + '. Model ' + MODEL_VERSION + (fp ? ', fingerprint ' + fp : '') + '. 801-level quantisation. Spectral model I_out(lambda) = I_in(lambda) * [1 - A(lambda,S)] with CIE 1931 2-degree colour-matching functions. CIEDE2000 validated against Sharma et al. (2005).},',
-    '  howpublished = {WB-Pixel Research Console, build ' + BUILD + '},',
+    '  note        = {Protocol: ' + proto + '. Schema ' + SCHEMA + '. Model ' + MODEL_VERSION + (fp ? ', fingerprint ' + fp : '') + '. ' + (lossText ? lossText + '. ' : '') + '801-level quantisation. Spectral model I_out(lambda) = I_in(lambda) * [1 - A(lambda,S)] with CIE 1931 2-degree colour-matching functions. CIEDE2000 validated against Sharma et al. (2005).},',
+    '  howpublished = {WB-Pixel Research Console, version ' + SITE_VERSION + ', build ' + BUILD + '},',
     '  url          = {' + REPOSITORY + '},',
     '  license      = {MIT}',
     '}'
@@ -310,6 +318,50 @@ export function runValidation(api) {
   }
   add('G01', 'المجسم', 'عدد صفائح المجسّم صحيح (بياض وتحكم ومعاينة) وتحرير الموارد آمن التكرار', meshOk, meshDetail);
 
+  const lossCtx = function (mode, values) {
+    return {
+      white: 'D65', eotf: 'srgb', opt: { peak: 400, black: 0, ambient: 0, flare: 0 }, cal: null, emitter: { ...DEFAULT_EMITTER }, de: '2000', spdSamples: 81,
+      source: null, material: null, loss: values ? { on: true, mode, ...values } : null
+    };
+  };
+  const noLoss = { aperture: 100, open: 100, closed: 0, surface: 0, electrode: 0, glass: 0, scatter: 0, outcoupling: 0, mirror: 0 };
+  const idealTable = physicsTable(lossCtx('transmissive', null));
+  const zeroTable = physicsTable(lossCtx('transmissive', noLoss));
+  let zeroDiff = 0;
+  for (let i = 0; i < idealTable.N; i += 1) {
+    zeroDiff = Math.max(zeroDiff, Math.abs(idealTable.Y[i] - zeroTable.Y[i]), Math.abs(idealTable.de[i] - zeroTable.de[i]));
+  }
+  add('L01', 'الفقد البصري', 'فقد صفر يعيد نتائج النموذج المثالي نفسها لكل المستويات', zeroDiff < 1e-9, 'max diff = ' + zeroDiff.toExponential(2));
+
+  const tr = lossSummary(lossCtx('transmissive', LOSS_PRESETS.transmissive.typical));
+  const rf = lossSummary(lossCtx('reflective', LOSS_PRESETS.reflective.typical));
+  add('L02', 'الفقد البصري', 'أبيض النسخة المضاءة من الخلف يطابق حساباً يدوياً (34.53%)', near(tr.white, 0.3452868, 1e-6), 'Y = ' + (tr.white * 100).toFixed(3) + '%');
+  add('L03', 'الفقد البصري', 'أبيض النسخة العاكسة يطابق حساباً يدوياً (30.82%)', near(rf.white, 0.3081511, 1e-6), 'Y = ' + (rf.white * 100).toFixed(3) + '%');
+  add('L04', 'الفقد البصري', 'التباين تحدده الطبقة وحدها، والعاكس يساوي مربع المرور الواحد',
+    near(tr.contrast, 65.6 / 17.4, 1e-6) && near(rf.contrast, Math.pow(65.6 / 17.4, 2), 1e-6), tr.contrast.toFixed(3) + ':1 · ' + rf.contrast.toFixed(3) + ':1');
+
+  let lossOk = true;
+  ['transmissive', 'reflective'].forEach(function (mode) {
+    const typical = LOSS_PRESETS[mode].typical;
+    const ref = resolveLoss(lossCtx(mode, typical)).white;
+    ['surface', 'electrode', 'glass', 'scatter', 'mirror', 'outcoupling'].forEach(function (k) {
+      if (resolveLoss(lossCtx(mode, { ...typical, [k]: typical[k] + 5 })).white > ref + 1e-12) lossOk = false;
+    });
+    const sum = mode === 'transmissive' ? tr : rf;
+    for (let i = 0; i < sum.table.N; i += 1) if (!(sum.table.Y[i] >= 0 && sum.table.Y[i] <= sum.white + 1e-9 && sum.white <= 1)) lossOk = false;
+  });
+  add('L05', 'الفقد البصري', 'زيادة أي فقد لا تزيد الضوء، ولا يتجاوز أي لون الأبيض', lossOk, '2 modes · 801 levels');
+
+  const r15 = fresnelReflectance(1, 1.5);
+  const ag = fresnelReflectance(1, 0.06, 3.586);
+  const ito = filmAbsorption(0.00861, 110, 550);
+  add('L06', 'الفقد البصري', 'فرينل وبير-لامبرت: زجاج 4%، فضة 98.3%، ITO بسماكة 110 نانومتر 2.1%',
+    near(r15, 0.04, 1e-12) && near(ag, 0.983, 5e-4) && near(ito, 0.0214, 1e-4), (r15 * 100).toFixed(2) + '% · ' + (ag * 100).toFixed(1) + '% · ' + (ito * 100).toFixed(2) + '%');
+
+  add('L07', 'الفقد البصري', 'انعكاس زجاج الخلية المقيسة لا يُحسب مرتين',
+    near(resolveLoss(lossCtx('transmissive', { ...noLoss, open: 65.6, surface: 4 })).white, 0.656, 1e-9) && near(CELL_GLASS, 0.9216, 1e-12) && defaultLoss().on === false,
+    'cell 65.6% → ' + (resolveLoss(lossCtx('transmissive', { ...noLoss, open: 65.6, surface: 4 })).white * 100).toFixed(2) + '%');
+
   return out;
 }
 
@@ -318,7 +370,7 @@ export function runSpectralValidation(context) {
   const bands = context.emitter || DEFAULT_EMITTER;
   const source = context.source || null;
   const material = context.material || null;
-  const table = physicsTable({ ...context, cal: null });
+  const table = physicsTable({ ...context, cal: null, loss: null });
   const absorbAt = function (i) {
     const P = table.params;
     return { red: P[i * 4], green: P[i * 4 + 1], blue: P[i * 4 + 2], neutral: P[i * 4 + 3] };
@@ -398,6 +450,7 @@ export function reportHTML(p) {
 
   H.push('<h2>تقرير قياس WB-Pixel</h2>');
   H.push('<p class="lead">منصة القياس والتحقق لتقنية العرض بالطرح اللوني من القاعدة البيضاء. مخطط ' + SCHEMA + ' · بناء ' + BUILD + '</p>');
+  H.push('<p>' + esc(p.versionText) + '</p>');
 
   H.push('<div class="meta">');
   H.push('<div><b>الباحث</b><span>' + esc(s.operator || '—') + '</span></div>');
@@ -428,6 +481,7 @@ export function reportHTML(p) {
     H.push(row('مصدر الأبيض', p.model.source || 'نموذج غاوسي معاير على D65'));
     H.push(row('مصدر المادة', p.model.material || 'نطاقات غاوسية محلولة لكل S'));
     H.push(row('نسخة النموذج', MODEL_VERSION));
+    H.push(row('الفقد البصري', p.model.loss));
     H.push(rowHtml('بصمة المعاملات', '<span class="mono">' + esc(p.model.fingerprint) + '</span>'));
   }
   H.push('</tbody></table>');

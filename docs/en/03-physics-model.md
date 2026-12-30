@@ -88,7 +88,7 @@ The current default came from this search starting from broad bands (620/130, 54
 | Luminous transmittance | Y from the output spectrum |
 | Optical density | OD = −log₁₀ Y |
 | Mean spectral transmittance | Mean of (1 − A(λ)) over the spectral points |
-| Contrast | (Y + 0.05) / 0.05, WCAG 2.x formula (capped at 21:1) |
+| Contrast | WCAG 2.x ratio to the device black: (Y + 0.05) / 0.05 without loss (capped at 21:1). The physical contrast is in the light budget card |
 | Distance from paper | ΔE₀₀ (Sharma et al. 2005) or ΔE76 between target and output, under the same white point |
 | Dominant wavelength | Intersection of the line from the white point through the sample with the spectral locus; for purples the complementary wavelength is shown with prefix c |
 | Excitation purity | Distance to the sample ÷ distance to the locus (or purple line) |
@@ -107,7 +107,7 @@ The current default came from this search starting from broad bands (620/130, 54
 - The Gaussian solver is bypassed, so A(λ, S) is a measurement rather than an assumption, and every number is a direct prediction for that material.
 
 ### Model version and fingerprint
-- `MODEL_VERSION` (currently 2.1.0) changes whenever the equations change.
+- `MODEL_VERSION` (currently 2.2.0) changes whenever the equations change.
 - Fingerprint: an 8-character FNV-1a hash of everything that affects results (version, bands, spectral resolution, transfer function, luminance settings, material deviation, measured-data IDs, white point, ΔE metric). It appears in the report, session file and BibTeX.
 
 ## 8. What the model does not include
@@ -115,7 +115,7 @@ The current default came from this search starting from broad bands (620/130, 54
 - A specific real material in theoretical mode: the Gaussian bands are a generic shape. Importing a measured material spectrum removes this limitation.
 - The relation between electrical voltage and S: the simulator starts from S directly.
 - Time (response speed), temperature, material ageing.
-- Light scattering and internal surface reflections between the layers.
+- Light lost in a real device, **unless you turn on optical loss**. Then aperture, glass surfaces, electrodes and the residual absorption of the layer are included. Haze and reflections at inner interfaces are still left out. See [09 Optical loss](09-optical-loss.md).
 - Viewing angle.
 
 These are questions for the real-prototype stage. See [06 For labs](06-for-labs.md).

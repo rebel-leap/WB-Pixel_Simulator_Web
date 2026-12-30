@@ -11,9 +11,9 @@ Fastest way to learn: press **“? Getting started”** in the top bar, then **�
 | wB logo | Project logo |
 | 801 levels | Number of S values in the simulation (step 1/800) |
 | ΔE₀₀ | Distance of the current colour from the paper colour; green within tolerance, red beyond it |
-| Validation: 21/21 | Result of the last run of the self-test suite |
+| Validation: 28/28 | Result of the last run of the self-test suite |
 | Getting started | Tour, full check, glossary, test plan |
-| Run validation | Runs the 21 tests |
+| Run validation | Runs the 28 tests |
 | Lab report | Full printable report; save as PDF/HTML |
 | Export | Session JSON, CSV for protocol/spectrum/audit, SVG figures, PNG snapshot, BibTeX |
 | ? | Keyboard shortcuts |
@@ -58,6 +58,12 @@ The black layer's absorption curve is made of three bands. Each has a **peak** (
 
 File formats are in [06 For labs](06-for-labs.md). Imported data is saved with the session and shown in the report.
 
+### Optical loss
+- **Include optical loss**: off by default, which means an ideal device. The chip in the top bar always shows the state.
+- **Light source**: backlit (light crosses the layer once) or reflective (room light, twice).
+- **Preset values**: lowest, typical or highest loss from published sources. You can also move each slider yourself.
+- Results appear in 02 Spectral analysis: two charts and the “Light budget after loss” card. Details and sources: [09 Optical loss](09-optical-loss.md).
+
 ### Analysis settings
 - **Colour difference metric**: CIEDE2000 (default) or CIE76.
 - **ΔE tolerance**: the threshold separating Pass from Fail (default 2).
@@ -95,7 +101,8 @@ Researcher and institution are **empty by default**; they appear in reports and 
 2. **Transfer function S → luminance**: output luminance versus the luminance of the paper colour.
 3. **CIE 1931 diagram**: spectral locus, sRGB triangle, the path of the paper colours (orange dashed) and the path of the actual output (teal).
 4. **Perceptual step**: ΔE between consecutive levels; shows where colour changes fastest along S.
-5. **Sweep statistics.**
+5. **Light output and contrast against S**, ideal and with loss, and the light budget card.
+6. **Sweep statistics.**
 
 Every plot can be exported as SVG or PNG.
 
@@ -116,7 +123,7 @@ Every plot can be exported as SVG or PNG.
 - **The CSV file contains, for every S: output colour, paper colour, absorption of the four components, L\*a\*b\*, xy, luminance, OD and ΔE.**
 
 ### 06 Validation & audit
-- **Run validation suite**: 21 tests for the converter, metrology, independent reference data, solver, statistics and 3D model.
+- **Run validation suite**: 28 tests for the converter, metrology, independent reference data, solver, statistics, 3D model and optical loss.
 - **Check spectral model**: 5 tests of the equation `I_out = I_in × [1 − A]`.
 - **Audit log**: every change with its time; filterable and exportable as CSV.
 - **Methods notes & references** and a BibTeX button. At the top are the model version and parameter fingerprint for reproducing results.

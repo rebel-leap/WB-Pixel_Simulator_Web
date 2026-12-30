@@ -26,7 +26,7 @@ Everything runs locally in the browser. No data is sent anywhere.
 
 ## Trust and reproducibility
 
-- **21 self-tests**, including 3 against published reference values (CIE 1931 table sum, spectral locus, CIE illuminant A from Planck's law) and 1 solver self-consistency check, plus **5 spectral checks** of the paper's conditions. Expected result: 21/21 and 5/5.
+- **28 self-tests**, including 3 against published reference values (CIE 1931 table sum, spectral locus, CIE illuminant A from Planck's law) and 1 solver self-consistency check, plus **5 spectral checks** of the paper's conditions. Expected result: 28/28 and 5/5.
 - **Model version and parameter fingerprint** in every report, session file and BibTeX citation: same version + same fingerprint = same numbers on any machine.
 - The simulator passes its own **mathematical self-tests** (not yet independently reviewed) and is **ready for experimental validation**. The CIE tables were entered into the code with AI assistance (not copied from a distributed file) and are checked by three tests, not imported from an official file. It is not, and cannot by itself be, "certified": that requires measurements of a real prototype and independent review. See [docs/en/08-trust.md](docs/en/08-trust.md).
 
@@ -37,6 +37,15 @@ With the default, optimised absorption bands (red 645 nm / 110 nm wide, green 53
 - Mean distance from the paper's colours over all 801 levels: **ΔE₀₀ ≈ 1.50**.
 - White, orange, violet, deep cyan, grey and black: practically exact.
 - Pure red and pure green are the hardest (ΔE₀₀ ≈ 7.3 and 9.0): smooth absorption bands cannot make the sharp spectral edges these saturated colours need.
+
+**These are ideal numbers without optical loss.** With typical published losses, contrast falls to about 3.8:1 (backlit) or 5.6:1 (reflective, with surface reflection), and mean ΔE₀₀ rises to 20.6 or 6.4. This weakens the idea. See [09 Optical loss](docs/en/09-optical-loss.md).
+
+## Versions
+
+- **1.1**: optical loss for a backlit and a reflective variant, off by default, with sources and 7 new tests. Model 2.2.0.
+- **1.0**: first published version. Model 2.1.0.
+
+The site version counts releases of the site. The model version is a separate number that changes when the equations change.
 
 ## Six sections
 
@@ -66,11 +75,12 @@ Then open `http://localhost:8000`. On GitHub Pages it works as-is. Details: [doc
 | [01 Idea](docs/en/01-idea.md) | [01 الفكرة](docs/ar/01-idea.md) | The WB-Pixel concept from the white paper |
 | [02 User guide](docs/en/02-user-guide.md) | [02 دليل الاستخدام](docs/ar/02-user-guide.md) | Every section and button |
 | [03 Physics model](docs/en/03-physics-model.md) | [03 النموذج الفيزيائي](docs/ar/03-physics-model.md) | Equations, solver, colorimetry, measured data |
-| [04 Validation](docs/en/04-validation.md) | [04 التحقق](docs/ar/04-validation.md) | All 21 + 5 tests and what they mean |
+| [04 Validation](docs/en/04-validation.md) | [04 التحقق](docs/ar/04-validation.md) | All 28 + 5 tests and what they mean |
 | [05 Results & limits](docs/en/05-results-and-limits.md) | [05 النتائج والحدود](docs/ar/05-results-and-limits.md) | What the model achieves and what it does not; open questions |
 | [06 For labs](docs/en/06-for-labs.md) | [06 دليل المختبرات](docs/ar/06-for-labs.md) | From simulator to prototype; CSV import formats |
 | [07 Code & deploy](docs/en/07-code-and-deploy.md) | [07 الكود والنشر](docs/ar/07-code-and-deploy.md) | File structure, languages, local run, GitHub Pages |
 | [08 Trust](docs/en/08-trust.md) | [08 الموثوقية](docs/ar/08-trust.md) | Verified vs validated vs certified; independent checking |
+| [09 Optical loss](docs/en/09-optical-loss.md) | [09 الفقد البصري](docs/ar/09-optical-loss.md) | Light lost in a real device, sources, comparison with existing displays |
 
 ## License
 

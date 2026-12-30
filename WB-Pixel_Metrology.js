@@ -286,7 +286,7 @@ function whiteBaseWeights(nmList, dnm) {
   return w.every((v) => v > 0) ? w : fallback;
 }
 
-export const MODEL_VERSION = '2.1.0';
+export const MODEL_VERSION = '2.2.0';
 
 export function fnv1a(text) {
   let h = 0x811c9dc5;
@@ -482,35 +482,97 @@ export function absorbanceAt(nm, absorb, bands) {
     + absorb.neutral);
 }
 
-export function spdFromMaterial(s, material, samples, source) {
+export const CELL_GLASS = 0.96 * 0.96;
+
+export const LOSS_LIMITS = Object.freeze({
+  aperture: [5, 100], open: [5, 100], closed: [0, 60], surface: [0, 10], electrode: [0, 15],
+  glass: [0, 10], scatter: [0, 30], outcoupling: [0, 40], mirror: [0, 30]
+});
+
+export const LOSS_PRESETS = Object.freeze({
+  transmissive: Object.freeze({
+    low: Object.freeze({ aperture: 70, open: 75, closed: 10, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 0, mirror: 0 }),
+    typical: Object.freeze({ aperture: 55, open: 65.6, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.15, scatter: 0, outcoupling: 0, mirror: 0 }),
+    high: Object.freeze({ aperture: 40, open: 60, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.7, scatter: 0, outcoupling: 0, mirror: 0 })
+  }),
+  reflective: Object.freeze({
+    low: Object.freeze({ aperture: 95, open: 75, closed: 10, surface: 0.65, electrode: 0.5, glass: 0.02, scatter: 0, outcoupling: 5, mirror: 1.7 }),
+    typical: Object.freeze({ aperture: 90, open: 65.6, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.15, scatter: 0, outcoupling: 12.5, mirror: 8.5 }),
+    high: Object.freeze({ aperture: 85, open: 60, closed: 17.4, surface: 4, electrode: 2.1, glass: 0.7, scatter: 0, outcoupling: 20, mirror: 8.5 })
+  })
+});
+
+export function defaultLoss() {
+  return { on: false, mode: 'transmissive', ...LOSS_PRESETS.transmissive.typical };
+}
+
+export function fresnelReflectance(n1, n2, k2) {
+  const k = k2 === undefined ? 0 : k2;
+  return ((n1 - n2) * (n1 - n2) + k * k) / ((n1 + n2) * (n1 + n2) + k * k);
+}
+
+export function filmAbsorption(k, thicknessNm, nm) {
+  return 1 - Math.exp((-4 * Math.PI * k * thicknessNm) / nm);
+}
+
+export function resolveLoss(context) {
+  const o = context.loss;
+  if (!o || !o.on) return null;
+  const reflective = o.mode === 'reflective';
+  const passes = reflective ? 2 : 1;
+  const keep = (percent) => clamp01(1 - percent / 100);
+  const measured = !!context.material;
+  const hi = measured ? 1 : Math.max(1e-3, clamp01(o.open / 100 / CELL_GLASS));
+  const lo = measured ? 0 : Math.min(hi, clamp01(o.closed / 100 / CELL_GLASS));
+  const steps = [
+    { id: 'aperture', t: clamp01(o.aperture / 100) },
+    { id: 'surface', t: Math.pow(keep(o.surface), 2) },
+    { id: 'electrode', t: Math.pow(keep(o.electrode), 2 * passes) },
+    { id: 'glass', t: Math.pow(keep(o.glass), passes) },
+    { id: 'scatter', t: Math.pow(keep(o.scatter), passes) }
+  ];
+  if (reflective) {
+    steps.push({ id: 'mirror', t: keep(o.mirror) });
+    steps.push({ id: 'outcoupling', t: keep(o.outcoupling) });
+  }
+  const K = steps.reduce((acc, st) => acc * st.t, 1);
+  steps.push({ id: 'open', t: Math.pow(hi, passes) });
+  return { reflective, passes, hi, lo, K, steps, ratio: lo / hi, white: K * Math.pow(hi, passes), front: o.surface / 100 };
+}
+
+function layerWindow(T, L) {
+  return L.lo + (L.hi - L.lo) * T;
+}
+
+function spdSample(base, i, layerT, L) {
+  const T = L ? layerWindow(layerT, L) : layerT;
+  const out = L ? L.K * Math.pow(T, L.passes) : T;
+  return { nm: base.nm[i], v: base.display[i] * out, w: base.display[i], A: 1 - T, T, power: base.values[i] * out };
+}
+
+export function outputNits(Y, context) {
+  const o = context.opt;
+  const L = resolveLoss(context);
+  if (L && L.reflective) return (o.ambient / Math.PI) * (Y + L.front);
+  return displayNits(Y, o);
+}
+
+export function spdFromMaterial(s, material, samples, source, loss) {
   const count = samples === undefined ? 81 : Math.max(11, Math.floor(samples));
   const base = buildWhiteBase(count, source);
   const out = new Array(count);
   for (let i = 0; i < count; i += 1) {
-    const nm = base.nm[i];
-    const A = materialAbsorbanceAt(nm, s, material);
-    const T = 1 - A;
-    out[i] = { nm, v: base.display[i] * T, w: base.display[i], A, T, power: base.values[i] * T };
+    out[i] = spdSample(base, i, 1 - materialAbsorbanceAt(base.nm[i], s, material), loss);
   }
   return out;
 }
 
-export function spdFromWhiteBase(absorb, bands, samples, source) {
+export function spdFromWhiteBase(absorb, bands, samples, source, loss) {
   const count = samples === undefined ? 81 : Math.max(11, Math.floor(samples));
   const base = buildWhiteBase(count, source);
   const out = new Array(count);
   for (let i = 0; i < count; i += 1) {
-    const nm = base.nm[i];
-    const A = absorbanceAt(nm, absorb, bands);
-    const T = 1 - A;
-    out[i] = {
-      nm,
-      v: base.display[i] * T,
-      w: base.display[i],
-      A,
-      T,
-      power: base.values[i] * T
-    };
+    out[i] = spdSample(base, i, 1 - absorbanceAt(base.nm[i], absorb, bands), loss);
   }
   return out;
 }
@@ -715,9 +777,9 @@ export function applyMaterialDeviation(absorb, deviation) {
 
 const basisCache = new Map();
 
-function solverBasis(bands, samples, source) {
+function solverBasis(bands, samples, source, loss) {
   const count = samples === undefined ? 81 : Math.max(11, Math.floor(samples));
-  const key = [bands.rPeak, bands.rFwhm, bands.gPeak, bands.gFwhm, bands.bPeak, bands.bFwhm, count, source ? source.id : 'd65'].join(',');
+  const key = [bands.rPeak, bands.rFwhm, bands.gPeak, bands.gFwhm, bands.bPeak, bands.bFwhm, count, source ? source.id : 'd65', loss ? loss.ratio + 'x' + loss.passes : 'ideal'].join(',');
   const hit = basisCache.get(key);
   if (hit) return hit;
   const base = buildWhiteBase(count, source);
@@ -742,7 +804,7 @@ function solverBasis(bands, samples, source) {
     white.Y += wy[i];
     white.Z += wz[i];
   }
-  const basis = { n: count, gr, gg, gb, wx, wy, wz, white };
+  const basis = { n: count, gr, gg, gb, wx, wy, wz, white, ratio: loss ? loss.ratio : 0, passes: loss ? loss.passes : 1 };
   if (basisCache.size > 12) basisCache.clear();
   basisCache.set(key, basis);
   return basis;
@@ -756,7 +818,8 @@ function basisXyz(B, p) {
     let A = p[0] * B.gr[i] + p[1] * B.gg[i] + p[2] * B.gb[i] + p[3];
     if (A > 1) A = 1;
     else if (A < 0) A = 0;
-    const t = 1 - A;
+    let t = B.ratio + (1 - B.ratio) * (1 - A);
+    if (B.passes === 2) t *= t;
     X += t * B.wx[i];
     Y += t * B.wy[i];
     Z += t * B.wz[i];
@@ -897,8 +960,10 @@ export function physicsKey(context) {
   const b = context.emitter;
   const d = context.cal || {};
   const o = context.opt || {};
+  const l = context.loss;
+  const lossKey = l && l.on ? '|loss:' + [l.mode, l.aperture, l.open, l.closed, l.surface, l.electrode, l.glass, l.scatter, l.outcoupling, l.mirror].join(',') : '';
   return [MODEL_VERSION, b.rPeak, b.rFwhm, b.gPeak, b.gFwhm, b.bPeak, b.bFwhm, context.spdSamples, context.eotf, o.peak, o.black,
-    d.gr, d.gg, d.gb, d.or, d.og, d.ob, context.source ? context.source.id : 'd65', context.material ? context.material.id : 'gauss'].join('|');
+    d.gr, d.gg, d.gb, d.or, d.og, d.ob, context.source ? context.source.id : 'd65', context.material ? context.material.id : 'gauss'].join('|') + lossKey;
 }
 
 export function fingerprint(context) {
@@ -916,22 +981,30 @@ function labWhite(context) {
 
 const tableCache = new Map();
 
+function scaleXyz(xyz, k) {
+  return { X: xyz.X * k, Y: xyz.Y * k, Z: xyz.Z * k };
+}
+
 function materialTable(context, key, t0) {
+  const L = resolveLoss(context);
   const B = solverBasis(context.emitter, context.spdSamples, context.source);
   const N = GRID_STEPS + 1;
   const params = new Float64Array(N * 4).fill(NaN);
   const labs = new Array(N);
   const rgb = new Array(N);
   const de = new Float64Array(N);
+  const Y = new Float64Array(N);
   for (let i = 0; i < N; i += 1) {
     const s = i / GRID_STEPS;
-    const xyz = spdToXyz(spdFromMaterial(s, context.material, context.spdSamples, context.source));
+    const absolute = spdToXyz(spdFromMaterial(s, context.material, context.spdSamples, context.source, L));
+    const xyz = L ? scaleXyz(absolute, 1 / L.white) : absolute;
+    Y[i] = absolute.Y;
     const target = targetLabD65(targetLinear(sToRgbFloat(s), context));
     labs[i] = xyzToLab(xyz, B.white);
     rgb[i] = xyzToDisplayRgb(xyz);
     de[i] = deltaE2000(target, labs[i]);
   }
-  return { key, N, params, labs, rgb, de, measured: true, ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0 };
+  return { key, N, params, labs, rgb, de, Y, measured: true, ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0 };
 }
 
 export function physicsTable(context) {
@@ -945,8 +1018,10 @@ export function physicsTable(context) {
     tableCache.set(key, mt);
     return mt;
   }
-  const B = solverBasis(context.emitter, context.spdSamples, context.source);
+  const L = resolveLoss(context);
+  const B = solverBasis(context.emitter, context.spdSamples, context.source, L);
   const N = GRID_STEPS + 1;
+  const Y = new Float64Array(N);
   const params = new Float64Array(N * 4);
   const labs = new Array(N);
   const rgb = new Array(N);
@@ -963,6 +1038,7 @@ export function physicsTable(context) {
     prev = best.p;
     const dev = applyMaterialDeviation({ red: best.p[0], green: best.p[1], blue: best.p[2], neutral: best.p[3] }, context.cal);
     const xyz = basisXyz(B, [dev.red, dev.green, dev.blue, dev.neutral]);
+    Y[i] = L ? xyz.Y * L.white : xyz.Y;
     labs[i] = xyzToLab(xyz, B.white);
     rgb[i] = xyzToDisplayRgb(xyz);
     de[i] = deltaE2000(target, labs[i]);
@@ -974,6 +1050,7 @@ export function physicsTable(context) {
     labs,
     rgb,
     de,
+    Y,
     ms: (typeof performance !== 'undefined' ? performance.now() : 0) - t0
   };
   if (tableCache.size > 6) tableCache.clear();
@@ -991,7 +1068,7 @@ const BAND_KEYS = ['rPeak', 'rFwhm', 'gPeak', 'gFwhm', 'bPeak', 'bFwhm'];
 
 export function designError(bands, context, levels) {
   const n = levels === undefined ? 41 : Math.max(3, Math.floor(levels));
-  const B = solverBasis(bands, context.spdSamples, context.source);
+  const B = solverBasis(bands, context.spdSamples, context.source, resolveLoss(context));
   const des = [];
   let prev = [0, 0, 0, 0];
   for (let i = 0; i < n; i += 1) {
@@ -1092,20 +1169,22 @@ export function measure(s, ideal, context) {
   const whitePoint = WHITE_POINTS[context.white] || WHITE_POINTS.D65;
   const outWhite = labWhite(context);
   const table = physicsTable(context);
+  const L = resolveLoss(context);
   let solved = null;
   let absorb = null;
   let spd;
   if (context.material) {
-    spd = spdFromMaterial(s, context.material, context.spdSamples, context.source);
+    spd = spdFromMaterial(s, context.material, context.spdSamples, context.source, L);
   } else {
     solved = solvedAbsorption(table, s);
     absorb = applyMaterialDeviation(solved, context.cal);
-    spd = spdFromWhiteBase(absorb, context.emitter, context.spdSamples, context.source);
+    spd = spdFromWhiteBase(absorb, context.emitter, context.spdSamples, context.source, L);
   }
   const xyz = spdToXyz(spd);
+  const relative = L ? scaleXyz(xyz, 1 / L.white) : xyz;
   const targetXyz = linearRgbToXyz(targetLinear(ideal, context));
 
-  const lab = xyzToLab(xyz, outWhite);
+  const lab = xyzToLab(relative, outWhite);
   const targetLab = xyzToLab(targetXyz, context.source ? WHITE_POINTS.D65 : whitePoint);
   const de = context.de === '76' ? deltaE76(targetLab, lab) : deltaE2000(targetLab, lab);
 
@@ -1130,15 +1209,15 @@ export function measure(s, ideal, context) {
     lab,
     de,
     xy,
-    display: xyzToDisplayRgb(xyz),
+    display: xyzToDisplayRgb(relative),
     target: { xyz: targetXyz, lab: targetLab, xy: chromaticity(targetXyz), Y: targetXyz.Y },
     cct: xyz.Y > 1e-6 ? correlatedColorTemperature(xy) : NaN,
     domNm: dominant.nm,
     domComplementary: dominant.complementary,
     purity: dominant.purity,
     Y: xyz.Y,
-    nits: displayNits(xyz.Y, context.opt),
-    contrast: contrastRatio(xyz.Y, 0),
+    nits: outputNits(xyz.Y, context),
+    contrast: contrastRatio(xyz.Y, L ? table.Y[table.N - 1] : 0),
     transmittance: 1 - s,
     luminousTransmittance: xyz.Y,
     meanTransmittance: meanT,
@@ -1146,6 +1225,30 @@ export function measure(s, ideal, context) {
     od: opticalDensity(xyz.Y),
     spd
   };
+}
+
+export function lossSummary(context) {
+  const L = resolveLoss(context);
+  if (!L) return null;
+  const table = physicsTable(context);
+  const ideal = physicsTable({ ...context, loss: null });
+  const last = table.N - 1;
+  const white = table.Y[0];
+  const black = table.Y[last];
+  let left = 1;
+  const steps = L.steps.map(function (st) {
+    const share = st.id === 'open' ? white / L.K : st.t;
+    left *= share;
+    return { id: st.id, t: share, left };
+  });
+  let sum = 0;
+  let sumIdeal = 0;
+  for (let i = 0; i < table.N; i += 1) {
+    sum += table.de[i];
+    sumIdeal += ideal.de[i];
+  }
+  const room = outputNits(white, context) / Math.max(outputNits(black, context), 1e-9);
+  return { L, table, ideal, steps, white, black, contrast: black > 0 ? white / black : Infinity, contrastRoom: room, meanDe: sum / table.N, meanDeIdeal: sumIdeal / ideal.N };
 }
 
 export function heatColor(de, max) {

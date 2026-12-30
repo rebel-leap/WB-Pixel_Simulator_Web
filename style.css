@@ -1485,6 +1485,83 @@ a.btn {
   margin-inline-start: 6px;
 }
 
+.loss-report {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+  font-size: 12px;
+}
+
+.loss-report .wide {
+  grid-column: 1 / -1;
+}
+
+.loss-report h4 {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.loss-report .scroll {
+  overflow-x: auto;
+}
+
+.loss-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.loss-report th,
+.loss-report td {
+  text-align: start;
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--line);
+}
+
+.loss-report thead th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.loss-report td.n {
+  font-family: var(--mono);
+  unicode-bidi: plaintext;
+  text-align: var(--num-align);
+  white-space: nowrap;
+}
+
+.loss-report tr.now td {
+  background: rgba(27, 92, 255, .07);
+  font-weight: 600;
+}
+
+.loss-report .lsw {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  vertical-align: -2px;
+  margin-inline-end: 6px;
+}
+
+.loss-report p {
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+
+.loss-report .verdict {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pill.warn {
+  color: #9A5B00;
+  border-color: rgba(199, 119, 0, .4);
+  background: rgba(199, 119, 0, .1);
+}
+
 .tc-body {
   padding: 12px;
   display: grid;
@@ -2538,6 +2615,19 @@ table.data.compact th {
   to { background-position: 220% 0; }
 }
 
+@media (max-width: 1560px) {
+  #chip-levels { display: none; }
+  .topbar-actions { gap: 5px; }
+  .topbar-actions .btn { padding: 7px 9px; font-size: 11.5px; }
+}
+
+@media (min-width: 1081px) and (max-width: 1340px) {
+  #topbar { gap: 8px; padding: 0 10px; }
+  .topbar-actions .btn { padding: 6px 7px; font-size: 11px; line-height: 1.2; }
+  .topbar-status { gap: 4px; margin-inline-start: 0; }
+  .topbar-status .pill { font-size: 9.5px; padding: 3px 6px; }
+}
+
 @media (max-width: 1280px) {
   .stage-row { grid-template-columns: 1fr 260px; }
   .image-body { grid-template-columns: 1fr 260px; }
@@ -2593,6 +2683,7 @@ table.data.compact th {
   .hint { display: none; }
   #topbar { position: relative; }
   .modes { top: 0; }
+  .topbar-status { flex-wrap: wrap; margin-inline-start: 0; }
   .topbar-actions { flex-wrap: wrap; gap: 5px; margin-inline-start: 0; width: 100%; }
   .topbar-actions .btn { white-space: nowrap; padding: 6px 9px; font-size: 11.5px; }
 }

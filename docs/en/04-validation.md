@@ -2,17 +2,17 @@
 
 **English** · [العربية](../ar/04-validation.md)
 
-## What do 21/21 and 5/5 mean?
+## What do 28/28 and 5/5 mean?
 
-The top bar shows a “Validation: 21/21” badge. It is a **self-test counter**: the simulator checks its own mathematics against reference values known worldwide.
+The top bar shows a “Validation: 28/28” badge. It is a **self-test counter**: the simulator checks its own mathematics against reference values known worldwide.
 
-- **21/21**: all twenty-one tests passed.
-- **19/21**, for example: 19 passed and 2 failed; find out why before trusting the results.
+- **28/28**: all twenty-eight tests passed.
+- **26/28**, for example: 19 passed and 2 failed; find out why before trusting the results.
 - **5/5**: the five spectral-equation tests passed (the “Check spectral model” button in the validation section).
 
 Passing the tests means the **calculations are correct**. It does not mean the device idea is proven physically; that needs a real prototype to be measured. See [08 Trust](08-trust.md).
 
-## The validation suite (21 tests)
+## The validation suite (28 tests)
 
 ### Converter — 8 tests (the paper's colour table)
 
@@ -58,6 +58,22 @@ R01–R03 compare the simulator **with published reference values**. R04 is a se
 |---|---|
 | S01 | Mean and standard deviation of [1, 2, 3, 4, 5] = 3 and √2 |
 | G01 | A 4×3 array builds 12 white sheets, 12 black sheets and 12 preview sheets (the preview is not a physical layer), and disposal is safe to repeat |
+
+### Optical loss — 7 tests
+
+They use fixed reference values, not your current settings. L02 and L03 compare with numbers worked out separately by hand. See [09 Optical loss](09-optical-loss.md).
+
+| ID | Test | Expected |
+|---|---|---|
+| L01 | Zero loss reproduces the ideal model at all 801 levels | Difference < 10⁻⁹ |
+| L02 | White of the backlit variant, typical values | 34.53% |
+| L03 | White of the reflective variant, typical values | 30.82% |
+| L04 | Contrast is set by the layer alone; reflective equals the square of a single pass | 3.770 and 14.214 |
+| L05 | Raising any loss never adds light, and no colour exceeds white | Both variants |
+| L06 | Fresnel and Beer–Lambert equations | Glass 4%, silver 98.3%, 110 nm ITO 2.1% |
+| L07 | Glass reflection of the measured cell is not counted twice | 65.6% in, 65.6% out |
+
+These tests show that the arithmetic is right. They do not show that a real device would reach these values.
 
 ## Spectral model check (5 tests)
 

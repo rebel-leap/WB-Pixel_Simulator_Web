@@ -56,5 +56,6 @@ The paper mentions a 32-bit DAC (over 4 billion levels). The simulator uses 801 
 ## Limits of the simulator
 
 - It does not represent a specific material; Gaussian bands are a generic approximation (importing a measured material spectrum removes this).
-- It does not simulate time, temperature, viewing angle, scattering, or the electrical relation between voltage and S.
+- **All results on this page are for an ideal device without optical loss.** With typical published losses, contrast falls to 3.8:1 (backlit) and mean ΔE₀₀ rises from 1.50 to 20.6. See [09 Optical loss](09-optical-loss.md).
+- It does not simulate time, temperature, viewing angle, haze, or the electrical relation between voltage and S.
 - Results **characterise a virtual model** and are not a certificate of conformity with any medical or industrial display standard.

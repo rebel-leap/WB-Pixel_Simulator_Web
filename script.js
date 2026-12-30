@@ -10,7 +10,7 @@ import { SPECTRUM_STOPS, GRID_STEPS, sToRgbFloat, sToRgb255, rgbToS } from './WB
 import { createWBModel, layerZ } from './WB-Pixel_Model.js';
 import * as M from './WB-Pixel_Metrology.js';
 import { Plot } from './WB-Pixel_Charts.js';
-import { Audit, SCHEMA, esc, toCSV, download, downloadDataUrl, bibtex, runValidation, runSpectralValidation, reportHTML } from './WB-Pixel_Lab.js';
+import { Audit, SCHEMA, SITE_VERSION, esc, toCSV, download, downloadDataUrl, bibtex, runValidation, runSpectralValidation, reportHTML } from './WB-Pixel_Lab.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = new Intl.NumberFormat('en-US');
@@ -38,6 +38,7 @@ const S = {
   emitter: { ...M.DEFAULT_EMITTER },
   source: null,
   material: null,
+  loss: M.defaultLoss(),
   view: { gap: 0, speed: 1.2, light: 2, rotate: !reduced, guides: true, base: false, wire: false, result: true },
   analysis: { de: '2000', tol: 2, n: 41, spd: 81, seed: 20260 },
   session: { operator: '', institution: '' },
@@ -95,7 +96,7 @@ function log(kind, event, value) {
 }
 
 function ctx() {
-  return { white: S.white, eotf: S.eotf, opt: S.opt, cal: S.cal, emitter: S.emitter, de: S.analysis.de, spdSamples: S.analysis.spd, source: S.source, material: S.material };
+  return { white: S.white, eotf: S.eotf, opt: S.opt, cal: S.cal, emitter: S.emitter, de: S.analysis.de, spdSamples: S.analysis.spd, source: S.source, material: S.material, loss: S.loss };
 }
 
 function measureAt(s) {
@@ -130,6 +131,153 @@ function updateMeasuredUI() {
   $('btn-src-clear').disabled = !S.source;
   $('btn-mat-clear').disabled = !S.material;
   $('btn-em-optimize').disabled = !!S.material;
+}
+
+const LOSS_KEYS = ['open', 'closed', 'aperture', 'surface', 'electrode', 'glass', 'scatter', 'mirror', 'outcoupling'];
+const LOSS_NAMES = {
+  aperture: ['فتحة البكسل', 'Pixel aperture'],
+  surface: ['انعكاس سطحي الزجاج', 'Reflection at the two glass surfaces'],
+  electrode: ['الأقطاب الشفافة', 'Transparent electrodes'],
+  glass: ['امتصاص الزجاج', 'Glass absorption'],
+  scatter: ['تشتت إضافي', 'Extra scattering'],
+  mirror: ['المرآة الخلفية', 'Rear mirror'],
+  outcoupling: ['ضوء محتبس لا يخرج', 'Light trapped inside'],
+  open: ['الطبقة السوداء وهي مفتوحة', 'Black layer while open']
+};
+const LOSS_REFS = {
+  transmissive: {
+    aperture: ['den Boer، كتاب AMLCD: 40–70%. الوسط افتراض', 'den Boer, AMLCD book: 40–70%. Midpoint is an assumption'],
+    open: ['Talukder 2019 (65.6%)، Islam 2019 (75%)', 'Talukder 2019 (65.6%), Islam 2019 (75%)'],
+    surface: ['فرينل n=1.5 (4%)، Corning AR (0.65%)', 'Fresnel n=1.5 (4%), Corning AR (0.65%)'],
+    electrode: ['محسوب من n,k: König 2014، Minenkov 2024', 'Computed from n,k: König 2014, Minenkov 2024'],
+    glass: ['محسوب من k: SCHOTT N-BK7، Rubin 1985. السماكة 1.4 مم افتراض', 'Computed from k: SCHOTT N-BK7, Rubin 1985. 1.4 mm thickness is an assumption'],
+    scatter: ['صفر: تشتت الخلية داخل قياسها. أي زيادة افتراض', 'Zero: cell scattering is inside its measurement. Any extra is an assumption']
+  },
+  reflective: {
+    aperture: ['افتراض (85–95%)', 'Assumption (85–95%)'],
+    mirror: ['محسوب من n,k: ألمنيوم Rakić 1995، فضة Johnson 1972', 'Computed from n,k: aluminium Rakić 1995, silver Johnson 1972'],
+    outcoupling: ['Yang, Hagedon, Heikenfeld 2011: 5–20%', 'Yang, Hagedon, Heikenfeld 2011: 5–20%']
+  }
+};
+const STOP_NAMES = [['أبيض', 'White'], ['أصفر', 'Yellow'], ['برتقالي', 'Orange'], ['أحمر', 'Red'], ['بنفسجي', 'Violet'], ['أزرق', 'Blue'], ['أخضر', 'Green'], ['سماوي', 'Cyan'], ['سماوي أعمق', 'Deeper cyan'], ['قريب من الأسود', 'Near black'], ['أسود', 'Black']];
+
+function lossPresetName() {
+  const set = M.LOSS_PRESETS[S.loss.mode];
+  return Object.keys(set).find((k) => LOSS_KEYS.every((q) => Math.abs(set[k][q] - S.loss[q]) < 1e-9)) || null;
+}
+
+function lossText() {
+  if (!S.loss.on) return L('بلا فقد بصري (نموذج مثالي)', 'No optical loss (ideal model)');
+  const mode = S.loss.mode === 'reflective' ? L('عاكس', 'reflective') : L('مضاء من الخلف', 'backlit');
+  const o = S.loss;
+  return L('محسوب', 'Included') + ' · ' + mode + ' · ' + L('خلية', 'cell') + ' ' + o.open + '% / ' + o.closed + '% · ' + L('فتحة', 'aperture') + ' ' + o.aperture + '% · ' +
+    L('سطح', 'surface') + ' ' + o.surface + '% · ' + L('قطب', 'electrode') + ' ' + o.electrode + '% · ' + L('زجاج', 'glass') + ' ' + o.glass + '% · ' + L('تشتت', 'scatter') + ' ' + o.scatter + '%' +
+    (o.mode === 'reflective' ? ' · ' + L('مرآة', 'mirror') + ' ' + o.mirror + '% · ' + L('احتباس', 'trapped') + ' ' + o.outcoupling + '%' : '');
+}
+
+function syncLoss() {
+  $('loss-on').checked = S.loss.on;
+  for (const b of $('loss-mode').children) b.classList.toggle('on', b.dataset.mode === S.loss.mode);
+  const preset = lossPresetName();
+  for (const b of $('loss-preset').children) b.classList.toggle('on', b.dataset.preset === preset);
+  for (const k of LOSS_KEYS) {
+    $('loss-' + k).value = S.loss[k];
+    $('loss-' + k + '-v').textContent = Number(S.loss[k]).toFixed(k === 'glass' || k === 'surface' ? 2 : 1) + '%';
+  }
+  $('loss-reflective').classList.toggle('hidden', S.loss.mode !== 'reflective');
+  $('loss-open').disabled = !!S.material;
+  $('loss-closed').disabled = !!S.material;
+  $('loss-material-note').textContent = S.material
+    ? 'توجد مادة مقاسة: يُؤخذ امتصاصها من ملفك، فلا تُستعمل نفاذية الخلية هنا. إن كان قياسك يشمل انعكاس الزجاج فاجعل انعكاس السطح صفراً.'
+    : 'نفاذية الخلية مأخوذة من قياس يشمل انعكاس وجهي زجاجها، فيُستبعد هذا الانعكاس حتى لا يُحسب مرتين.';
+  const chip = $('chip-loss');
+  chip.textContent = !S.loss.on ? 'بلا فقد (مثالي)' : S.loss.mode === 'reflective' ? 'مع الفقد · عاكس' : 'مع الفقد · خلفي';
+  chip.className = 'pill' + (S.loss.on ? ' warn' : '');
+}
+
+function setLoss(patch) {
+  Object.assign(S.loss, patch);
+  if (S.loss.closed > S.loss.open) {
+    if (patch.open !== undefined) S.loss.closed = Math.min(S.loss.open, M.LOSS_LIMITS.closed[1]);
+    else S.loss.open = S.loss.closed;
+  }
+  syncLoss();
+}
+
+function lossRef(id) {
+  if (!Object.values(M.LOSS_PRESETS[S.loss.mode]).some((q) => q[id] === S.loss[id])) return L('قيمة أدخلها المستخدم', 'User value');
+  const r = (S.loss.mode === 'reflective' && LOSS_REFS.reflective[id]) || LOSS_REFS.transmissive[id];
+  return L(r[0], r[1]);
+}
+
+function lossVerdict(q) {
+  const out = [];
+  const cr = q.contrast;
+  if (S.loss.mode === 'reflective') {
+    out.push(q.white < 0.44
+      ? L('الأبيض أغمق من الحبر الإلكتروني (44%).', 'White is darker than electronic ink (44%).')
+      : L('الأبيض أسطع من الحبر الإلكتروني (44%)، بشرط وجود المادة.', 'White is brighter than electronic ink (44%), if the material exists.'));
+    out.push(q.contrastRoom < 23
+      ? L('التباين مع انعكاس السطح أقل من الحبر الإلكتروني (23:1).', 'Contrast including the surface reflection is lower than electronic ink (23:1).')
+      : L('التباين مع انعكاس السطح أعلى من الحبر الإلكتروني (23:1)، بشرط وجود المادة.', 'Contrast including the surface reflection is higher than electronic ink (23:1), if the material exists.'));
+  } else {
+    out.push(cr < 5000
+      ? L('التباين أقل بكثير من شاشة LCD جيدة (5000:1).', 'Contrast is far below a good LCD (5000:1).')
+      : L('التباين يبلغ مستوى شاشة LCD جيدة (5000:1).', 'Contrast reaches the level of a good LCD (5000:1).'));
+    out.push(q.white > 0.10
+      ? L('الأبيض يمرّر ضوءاً أكثر من لوحة LCD ملونة (5–10%)، لأن التصميم بلا مستقطبات ولا مرشحات.', 'White passes more light than a colour LCD panel (5–10%), because the design has no polarisers or filters.')
+      : L('الأبيض لا يمرّر ضوءاً أكثر من لوحة LCD ملونة (5–10%).', 'White passes no more light than a colour LCD panel (5–10%).'));
+  }
+  return out.join(' ');
+}
+
+function renderLoss() {
+  const host = $('loss-report');
+  const q = M.lossSummary(ctx());
+  const ideal = q ? q.ideal : M.physicsTable({ ...ctx(), loss: null });
+  $('loss-mode-label').textContent = q ? (S.loss.mode === 'reflective' ? L('عاكس', 'Reflective') : L('مضاء من الخلف', 'Backlit')) : '—';
+  const curve = (t, f) => { const pts = []; for (let i = 0; i < t.N; i += 4) { const v = f(t.Y[i], t); if (Number.isFinite(v)) pts.push([i / GRID_STEPS, v]); } return pts; };
+  const cap = 60;
+  const idealC = curve(ideal, (y, t) => (y > t.Y[0] / cap ? t.Y[0] / y : NaN));
+  const seriesY = [{ name: 'مثالي بلا فقد', color: HUES.ink, dash: [5, 4], width: 1.3, pts: curve(ideal, (y) => y * 100) }];
+  const seriesC = [{ name: 'مثالي بلا فقد', color: HUES.ink, dash: [5, 4], width: 1.3, pts: idealC }];
+  if (q) {
+    seriesY.push({ name: 'مع الفقد', color: HUES.red, width: 2.1, pts: curve(q.table, (y) => y * 100) });
+    seriesC.push({ name: 'مع الفقد', color: HUES.red, width: 2.1, pts: curve(q.table, (y, t) => Math.min(cap, t.Y[0] / y)) });
+  }
+  plots.lossY.setSpec({ title: 'Light output', x: { min: 0, max: 1 }, y: { min: 0, max: 105 }, xLabel: 'شدّة الطرح S', yLabel: 'الضوء الخارج %', xDigits: 1, yDigits: 0, series: seriesY, vlines: [{ x: S.s, color: HUES.magenta, label: 'S', dash: [3, 3] }] });
+  plots.lossC.setSpec({ title: 'Contrast', x: { min: 0, max: 1 }, y: { min: 0, max: cap }, xLabel: 'شدّة الطرح S', yLabel: 'التباين', xDigits: 1, yDigits: 0, series: seriesC, vlines: [{ x: S.s, color: HUES.magenta, label: 'S', dash: [3, 3] }] });
+  if (!q) {
+    host.innerHTML = '<p class="wide">' + L('الفقد البصري غير مفعّل، فالنتائج المعروضة كلها لجهاز مثالي لا يمكن صنعه. فعّل «احسب الفقد البصري» في اللوحة الجانبية لترى تقديراً أقرب إلى الواقع.', 'Optical loss is off, so every result shown is for an ideal device that cannot be built. Turn on “Include optical loss” in the side panel for a more realistic estimate.') + '</p>';
+    return;
+  }
+  const pc = (v) => (v * 100).toFixed(1) + '%';
+  const steps = q.steps.map((st) => '<tr><td>' + L(LOSS_NAMES[st.id][0], LOSS_NAMES[st.id][1]) + '</td><td class="n">' + pc(st.t) + '</td><td class="n">' + pc(st.left) + '</td><td>' + (st.id === 'open' && S.material ? L('طيف مقاس', 'Measured spectrum') : lossRef(st.id)) + '</td></tr>').join('');
+  const colours = STOP_NAMES.map(function (name, k) {
+    const i = Math.round((k / 10) * GRID_STEPS);
+    const c = q.table.rgb[i];
+    return '<tr' + (Math.abs(S.s - k / 10) < 0.0006 ? ' class="now"' : '') + '><td class="n">' + (k / 10).toFixed(1) + '</td><td><i class="lsw" style="background:' + css(c) + '"></i>' + L(name[0], name[1]) + '</td><td class="n">' + pc(q.ideal.Y[i]) + '</td><td class="n">' + pc(q.table.Y[i]) + '</td><td class="n">' + (q.table.Y[i] > 1e-6 ? (q.white / q.table.Y[i]).toFixed(1) + ':1' : '∞') + '</td><td class="n">' + q.ideal.de[i].toFixed(1) + ' → ' + q.table.de[i].toFixed(1) + '</td></tr>';
+  }).join('');
+  const wb = '<tr class="now"><td>' + L('WB-Pixel بهذه القيم (حساب، لا قياس)', 'WB-Pixel with these values (calculated, not measured)') + '</td>';
+  const compare = S.loss.mode === 'reflective'
+    ? '<thead><tr><th>' + L('تقنية عاكسة', 'Reflective technology') + '</th><th>' + L('انعكاس الأبيض', 'White reflectance') + '</th><th>' + L('التباين', 'Contrast') + '</th></tr></thead><tbody>' + wb +
+      '<td class="n">' + pc(q.white) + '</td><td class="n">' + q.contrastRoom.toFixed(1) + ' (' + L('بلا انعكاس السطح', 'without surface reflection') + ' ' + q.contrast.toFixed(1) + ')</td></tr>' +
+      [[L('حبر إلكتروني (كبسولات)', 'Electronic ink (microcapsule)'), '44%', '23'], [L('شاشة LCD عاكسة', 'Reflective LCD'), '30%', '25'], [L('بلورات سائلة كوليستيرية', 'Cholesteric liquid crystal'), '35%', '10'], [L('كهروكرومية', 'Electrochromic'), '40–47%', L('حتى 12', 'up to 12')]]
+        .map((r) => '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td><td class="n">' + r[2] + '</td></tr>').join('') + '</tbody>'
+    : '<thead><tr><th>' + L('شاشة مضيئة', 'Light-emitting display') + '</th><th>' + L('الضوء الذي يعبر للأبيض', 'Light passed for white') + '</th><th>' + L('التباين في الظلام', 'Contrast in the dark') + '</th></tr></thead><tbody>' + wb +
+      '<td class="n">' + pc(q.white) + '</td><td class="n">' + (Number.isFinite(q.contrast) ? q.contrast.toFixed(1) : '∞') + ':1</td></tr>' +
+      '<tr><td>' + L('لوحة LCD ملونة', 'Colour LCD panel') + '</td><td class="n">5–10%</td><td class="n">5000:1</td></tr><tr><td>OLED</td><td>' + L('لا ينطبق: البكسل نفسه يضيء', 'Not applicable: the pixel itself emits') + '</td><td class="n">∞</td></tr></tbody>';
+  const source = S.loss.mode === 'reflective'
+    ? L('المصدر: Herle وآخرون 2024، مراجعة الشاشات العاكسة، doi 10.1117/1.JOM.4.2.020901.', 'Source: Herle et al. 2024, review of reflective displays, doi 10.1117/1.JOM.4.2.020901.')
+    : L('المصدر: den Boer، كتاب AMLCD (نفاذية اللوحة)، وChen وآخرون 2018، doi 10.1038/lsa.2017.168 (التباين).', 'Source: den Boer, AMLCD book (panel transmission), and Chen et al. 2018, doi 10.1038/lsa.2017.168 (contrast).');
+  const html =
+    '<p class="wide verdict">' + lossVerdict(q) + '</p>' +
+    '<div class="wide scroll"><h4>' + L('أين يضيع الضوء', 'Where the light is lost') + '</h4><table><thead><tr><th>' + L('المرحلة', 'Stage') + '</th><th>' + L('ما يعبرها', 'Passes') + '</th><th>' + L('الباقي', 'Remaining') + '</th><th>' + L('مصدر القيمة', 'Source of the value') + '</th></tr></thead><tbody>' + steps + '</tbody></table></div>' +
+    '<div class="scroll"><h4>' + L('ألوان جدول الورقة', 'Colours of the paper table') + '</h4><table><thead><tr><th>S</th><th>' + L('اللون', 'Colour') + '</th><th>' + L('مثالي', 'Ideal') + '</th><th>' + L('مع الفقد', 'With loss') + '</th><th>' + L('الأبيض ÷ اللون', 'White ÷ colour') + '</th><th>ΔE₀₀</th></tr></thead><tbody>' + colours + '</tbody></table></div>' +
+    '<div class="scroll"><h4>' + L('مقارنة بتقنيات موجودة', 'Compared with existing technologies') + '</h4><table>' + compare + '</table><p>' + source + '</p><p>' +
+    L('متوسط ΔE₀₀ لكل المستويات: ', 'Mean ΔE₀₀ over all levels: ') + q.meanDeIdeal.toFixed(2) + ' → ' + q.meanDe.toFixed(2) + '.</p><p>' +
+    L('الألوان المعروضة منسوبة إلى أبيض الجهاز نفسه، كما تتكيف العين. ويفترض الحساب مادة يتغير لون امتصاصها مع S كما يلزم، ولا نعرف مادة كهذه. فالجهاز الحقيقي قد يكون أضعف.', 'Colours shown are relative to the device’s own white, as the eye adapts. The calculation assumes a material whose absorption colour changes with S as required, and we know of no such material. A real device may be weaker.') + '</p></div>';
+  host.innerHTML = html.replace(/\d[\d.]*%?(?: → |–)\d[\d.]*%?/g, '<bdi dir="ltr">$&</bdi>');
 }
 
 let paletteKey = '';
@@ -425,6 +573,8 @@ function buildCharts() {
   plots.steps = new Plot($('chart-steps'));
   plots.hist = new Plot($('chart-image-hist'));
   plots.drawer = new Plot($('chart-drawer'));
+  plots.lossY = new Plot($('chart-lossY'));
+  plots.lossC = new Plot($('chart-lossC'));
 }
 
 function spdSpec(m, compact) {
@@ -461,11 +611,11 @@ function refreshCharts() {
       const s = i / (N - 1);
       const q = measureAt(s);
       pts.push([s, q.nits]);
-      ref.push([s, M.displayNits(q.target.Y, S.opt)]);
+      ref.push([s, M.outputNits(q.target.Y, ctx())]);
     }
     plots.transfer.setSpec({
       title: 'Transfer',
-      x: { min: 0, max: 1 }, y: { min: 0, max: Math.max(S.opt.peak * 1.05, 1) },
+      x: { min: 0, max: 1 }, y: { min: 0, max: Math.max(M.outputNits(1, ctx()) * 1.05, 0.1) },
       xLabel: 'شدّة الطرح S', yLabel: 'cd/m²', xDigits: 2, yDigits: 0,
       series: [{ name: 'هدف الورقة', color: HUES.ink, dash: [5, 4], width: 1.3, pts: ref }, { name: 'الناتج الفيزيائي', color: HUES.cyan, width: 2.1, pts }],
       vlines: [{ x: S.s, color: HUES.magenta, label: 'S', dash: [3, 3] }]
@@ -523,6 +673,7 @@ function refreshCharts() {
       vlines: [{ x: S.s, color: HUES.blue, dash: [3, 3] }]
     });
     renderAnalysisSummary();
+    renderLoss();
   }
   if (S.mode === 'image' && S.image) renderImageHistogram();
   chartsDirty = false;
@@ -1155,6 +1306,8 @@ function renderMethods() {
   H.push('<ol><li>هدف الورقة: لون جدول الورقة عند S يُحوَّل بدالة النقل المختارة إلى ضوء خطي ثم إلى XYZ و L*a*b*.</li><li>الحل الفيزيائي: يُبحث عن امتصاص النطاقات الأربعة (أحمر، أخضر، أزرق، عام) ضمن 0 إلى 1 بطريقة Levenberg–Marquardt ليصبح لون <code>I_out</code> أقرب ما يمكن للهدف.</li><li>انحراف المادة: <code>a = clamp(a × gain + offset)</code> لكل نطاق.</li><li>اللون المعروض: <code>I_out(λ)</code> يُكامَل مع دوال CIE 1931 إلى XYZ ثم إلى sRGB للشاشة.</li><li>الإضاءة: <code>L = Lblack + (Lpeak − Lblack) × Y + R × E / π</code>.</li><li>البعد عن الورقة: ΔE بين الهدف والناتج بـ CIEDE2000 أو CIE76.</li></ol>');
   H.push('<h4>إعادة بناء الطيف</h4>');
   H.push('<p>معادلة الورقة <code>I_out(λ) = I_in(λ) × [1 − A(λ,S)]</code>. الأبيض الداخل <code>I_in</code> مجموع ثلاثة منحنيات غاوسية ناعمة تُحسب أوزانها رياضياً لتقع لونيته على D65 تماماً (LED أبيض 6500K في الورقة). منحنى امتصاص الطبقة السوداء <code>A(λ,S)</code> ثلاثة نطاقات غاوسية قابلة للضبط مع تعتيم عام، ولا يتجاوز 1 عند أي طول موجي. زر «إيجاد أفضل نطاقات» يبحث بطريقة Nelder–Mead عن مواضع وعروض النطاقات التي تقلّل ΔE لكل ألوان الورقة، وهي معلومة مباشرة لمن يطوّر المادة. تُحسب إحداثيات xy بقيم CIE 1931 2° بخطوة 10 nm واستيفاء خطي. تُحسب درجة اللون المرتبطة بمعادلة McCamy فقط حين يكون Duv ≤ 0.05، وللألوان الأرجوانية يُعرض الطول الموجي المتمّم بالبادئة c.</p>');
+  H.push('<h4>الفقد البصري</h4>');
+  H.push('<p>عند تفعيله: <code>I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ,S))]^p</code>. قيمة <code>p</code> هي 1 للمضاء من الخلف و2 للعاكس لأن الضوء يعبر الطبقة مرتين. و<code>K</code> حاصل ضرب الفتحة وسطحي الزجاج والأقطاب والزجاج والتشتت، ومعها المرآة والاحتباس في العاكس. وT_open وT_closed بعد استبعاد انعكاس زجاج الخلية المقيسة. ويُعاد حل الامتصاص مع هذه الحدود، ويُحسب ΔE نسبةً إلى أبيض الجهاز نفسه. الحالة الآن: ' + esc(lossText()) + '.</p>');
   H.push('<h4>البيانات المقاسة</h4>');
   H.push('<p>عند استيراد طيف مصدر أبيض مقاس يحل محل الأبيض النظري ويُطبَّع إلى <code>Y = 1</code>، وتُقاس الألوان نسبةً إلى أبيضه (قياس لوني نسبي). عند استيراد طيف امتصاص مادة مقاس عند عدة مستويات S، يُستوفى <code>A(λ,S)</code> خطياً بين المنحنيات ولا يُستخدم الحل الغاوسي، فيصبح الناتج توقعاً مباشراً لأداء تلك المادة.</p>');
   H.push('<h4>المراجع</h4>');
@@ -1175,6 +1328,8 @@ function renderMethodsEn() {
   H.push('<ol><li>Paper target: the colour of the paper table at S is decoded with the chosen transfer function into linear light, then XYZ and L*a*b*.</li><li>Physical solution: the absorption of the four components (red, green, blue, neutral), each in 0–1, is solved with Levenberg–Marquardt so that the colour of <code>I_out</code> is as close as possible to the target.</li><li>Material deviation: <code>a = clamp(a × gain + offset)</code> per band.</li><li>Displayed colour: <code>I_out(λ)</code> is integrated with the CIE 1931 functions to XYZ, then converted to sRGB for the screen.</li><li>Luminance: <code>L = Lblack + (Lpeak − Lblack) × Y + R × E / π</code>.</li><li>Distance from the paper: ΔE between target and output, CIEDE2000 or CIE76.</li></ol>');
   H.push('<h4>Spectral reconstruction</h4>');
   H.push('<p>The paper’s equation is <code>I_out(λ) = I_in(λ) × [1 − A(λ,S)]</code>. The input white <code>I_in</code> is a sum of three smooth Gaussian lobes whose weights are solved so that its chromaticity is exactly D65 (a 6500 K white LED in the paper). The black-layer absorption <code>A(λ,S)</code> is three adjustable Gaussian bands plus a neutral attenuation and never exceeds 1 at any wavelength. “Find best bands” runs a Nelder–Mead search over band positions and widths that minimises ΔE across all paper colours — direct guidance for anyone developing the material. Chromaticity uses the CIE 1931 2° values at 10 nm with linear interpolation. CCT uses McCamy’s formula only when Duv ≤ 0.05; purple colours show the complementary wavelength with the prefix c.</p>');
+  H.push('<h4>Optical loss</h4>');
+  H.push('<p>When enabled: <code>I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ,S))]^p</code>. <code>p</code> is 1 for the backlit variant and 2 for the reflective one, where light crosses the layer twice. <code>K</code> is the product of aperture, two glass surfaces, electrodes, glass and scattering, plus mirror and trapped light in the reflective variant. T_open and T_closed have the glass reflection of the measured cell removed. Absorption is solved again within these limits, and ΔE is taken relative to the device’s own white. Current state: ' + esc(lossText()) + '.</p>');
   H.push('<h4>Measured data</h4>');
   H.push('<p>An imported measured white-source spectrum replaces the theoretical white, is normalised to <code>Y = 1</code>, and colours are evaluated relative to its white (relative colorimetry). An imported measured absorption spectrum at several S levels is interpolated linearly to give <code>A(λ,S)</code>; the Gaussian solver is then not used, so the output becomes a direct prediction of that material’s performance.</p>');
   H.push('<h4>References</h4>');
@@ -1204,11 +1359,12 @@ function collectState() {
     instrument: { white: S.white, eotf: S.eotf, peak: S.opt.peak, black: S.opt.black, ambient: S.opt.ambient, flare: S.opt.flare },
     calibration: S.cal,
     emitter: S.emitter,
+    loss: S.loss,
     measured: {
       source: S.source ? { name: S.source.name, nm: S.source.nm, v: S.source.v } : null,
       material: S.material ? { name: S.material.name, nm: S.material.nm, levels: S.material.levels, A: S.material.A } : null
     },
-    model: { version: M.MODEL_VERSION, fingerprint: M.fingerprint(ctx()) },
+    model: { site: SITE_VERSION, version: M.MODEL_VERSION, fingerprint: M.fingerprint(ctx()) },
     analysis: S.analysis,
     view: S.view,
     array: S.array ? { w: S.array.w, h: S.array.h, data: Array.from(S.array.data) } : null,
@@ -1310,6 +1466,11 @@ function applyInstrument(o) {
     const lim = M.BAND_LIMITS[k];
     S.emitter[k] = int(em[k], lim[0], lim[1], M.DEFAULT_EMITTER[k]);
   }
+  const lo = isObj(o.loss) ? o.loss : {};
+  const lossBase = M.LOSS_PRESETS[lo.mode === 'reflective' ? 'reflective' : 'transmissive'].typical;
+  S.loss = { on: lo.on === true, mode: lo.mode === 'reflective' ? 'reflective' : 'transmissive' };
+  for (const k of LOSS_KEYS) S.loss[k] = num(lo[k], M.LOSS_LIMITS[k][0], M.LOSS_LIMITS[k][1], lossBase[k]);
+  S.loss.closed = Math.min(S.loss.closed, S.loss.open);
   S.source = null;
   S.material = null;
   const ms = isObj(o.measured) ? o.measured : {};
@@ -1403,6 +1564,7 @@ let revalidate = false;
 
 function syncInputs() {
   updateMeasuredUI();
+  syncLoss();
   $('sel-white').value = S.white;
   $('sel-eotf').value = S.eotf;
   $('opt-peak').value = S.opt.peak;
@@ -1504,8 +1666,10 @@ function buildReport() {
     model: {
       fingerprint: M.fingerprint(ctx()),
       source: S.source ? 'طيف مقاس: ' + S.source.name : null,
-      material: S.material ? 'طيف مقاس: ' + S.material.name : null
+      material: S.material ? 'طيف مقاس: ' + S.material.name : null,
+      loss: lossText()
     },
+    versionText: L('إصدار الموقع ', 'Site version ') + SITE_VERSION,
     date: new Date().toLocaleString('en-GB')
   });
   $('report').classList.remove('hidden');
@@ -1750,6 +1914,38 @@ function bind() {
     setTimeout(tick, 0);
   });
 
+  let lossTimer = 0;
+  const lossChanged = function (what, value) {
+    updateReadouts();
+    log('فقد', what, value);
+    persist();
+  };
+  $('loss-on').addEventListener('change', function () {
+    setLoss({ on: $('loss-on').checked });
+    lossChanged('احسب الفقد البصري', S.loss.on ? 'on' : 'off');
+  });
+  $('loss-mode').addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-mode]');
+    if (!b || b.dataset.mode === S.loss.mode) return;
+    const preset = lossPresetName() || 'typical';
+    setLoss({ mode: b.dataset.mode, ...M.LOSS_PRESETS[b.dataset.mode][preset] });
+    lossChanged('مصدر الضوء', S.loss.mode);
+  });
+  $('loss-preset').addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-preset]');
+    if (!b) return;
+    setLoss({ ...M.LOSS_PRESETS[S.loss.mode][b.dataset.preset] });
+    lossChanged('مجموعة قيم جاهزة', b.dataset.preset);
+  });
+  for (const k of LOSS_KEYS) {
+    $('loss-' + k).addEventListener('input', function () {
+      setLoss({ [k]: Number($('loss-' + k).value) });
+      clearTimeout(lossTimer);
+      if (S.loss.on) lossTimer = setTimeout(updateReadouts, 120);
+    });
+    $('loss-' + k).addEventListener('change', function () { clearTimeout(lossTimer); lossChanged(k, S.loss[k]); });
+  }
+
   const importError = function (e) {
     const code = e && e.message;
     const map = {
@@ -1769,6 +1965,7 @@ function bind() {
   };
   const measuredChanged = function (kind, name) {
     updateMeasuredUI();
+    syncLoss();
     updateReadouts();
     chartsDirty = true;
     log('بيانات', kind, name);
@@ -2154,7 +2351,7 @@ function bind() {
     toast('تم تصدير سجل التدقيق');
   });
   $('btn-bibtex').addEventListener('click', function () {
-    download(FILE_PREFIX + '.bib', bibtex({ ...S.session, protocol: protocolLabel(true) }, M.fingerprint(ctx())), 'application/x-bibtex');
+    download(FILE_PREFIX + '.bib', bibtex({ ...S.session, protocol: protocolLabel(true) }, M.fingerprint(ctx()), S.loss.on ? 'Optical loss included, ' + S.loss.mode + ' variant' : 'Ideal model without optical loss'), 'application/x-bibtex');
     toast('تم تصدير الاستشهاد');
   });
 
@@ -2246,6 +2443,7 @@ function bind() {
     S.emitter = { ...M.DEFAULT_EMITTER };
     S.source = null;
     S.material = null;
+    S.loss = M.defaultLoss();
     S.opt = { peak: 400, black: 0.05, ambient: 50, flare: 0.005 };
     S.view.gap = 0;
     S.analysis.seed = 20260;
@@ -2267,7 +2465,7 @@ function bind() {
   });
   $('btn-all-svg').addEventListener('click', function () {
     let n = 0;
-    for (const k of ['spd', 'transfer', 'cie', 'steps']) {
+    for (const k of ['spd', 'transfer', 'cie', 'steps', 'lossY', 'lossC']) {
       if (plots[k] && plots[k].spec) {
         download(FILE_PREFIX + '_' + k + '.svg', plots[k].svgAt(720, 420), 'image/svg+xml;charset=utf-8');
         n++;
@@ -2326,7 +2524,7 @@ function bind() {
   ro.observe($('preview-canvas-wrap'));
   ro.observe($('canvas-2d-wrap'));
   ro.observe($('image-stage'));
-  const chartIds = ['chart-spark', 'chart-spd', 'chart-transfer', 'chart-cie', 'chart-steps', 'chart-image-hist', 'chart-drawer'];
+  const chartIds = ['chart-spark', 'chart-spd', 'chart-transfer', 'chart-cie', 'chart-steps', 'chart-lossY', 'chart-lossC', 'chart-image-hist', 'chart-drawer'];
   for (const id of chartIds) {
     const el = $(id);
     if (el && el.parentElement) ro.observe(el.parentElement);

@@ -43,9 +43,10 @@
   <header id="topbar">
     <div class="brand">
       <span class="brand-mark" id="brand-mark"><img src="assets/images/logo.ico" width="36" height="36" alt="WB-Pixel"></span>
-      <span class="brand-text"><b>WB·Pixel</b><i>Research Console</i></span>
+      <span class="brand-text"><b>WB·Pixel</b><i>Research Console <span id="site-version" class="mono">v1.1</span></i></span>
     </div>
     <div class="topbar-status">
+      <span class="pill" id="chip-loss">بلا فقد (مثالي)</span>
       <span class="pill" id="chip-levels">801 مستوى</span>
       <span class="pill" id="chip-de">ΔE₀₀ —</span>
       <span class="pill" id="chip-validation">التحقق: لم يُشغَّل</span>
@@ -236,6 +237,37 @@
           </div>
         </section>
 
+        <section class="group" id="loss-panel">
+          <div class="group-head"><i class="dot d-red"></i><h2>الفقد البصري</h2><span class="tag mono">LOSS</span></div>
+          <div class="card">
+            <p class="note">جهاز حقيقي يفقد ضوءاً في كل طبقة. فعّل هذا الخيار لترى ما يبقى. القيم من مصادر منشورة، وما لا مصدر له مكتوب أنه افتراض.</p>
+            <label class="sw" for="loss-on"><span>احسب الفقد البصري</span><input id="loss-on" type="checkbox"><i></i></label>
+            <div class="sub">مصدر الضوء</div>
+            <div class="seg3" id="loss-mode">
+              <button type="button" data-mode="transmissive" class="on">مضاء من الخلف</button>
+              <button type="button" data-mode="reflective">عاكس (ضوء الغرفة)</button>
+            </div>
+            <div class="sub">مجموعة قيم جاهزة</div>
+            <div class="seg3" id="loss-preset">
+              <button type="button" data-preset="low">أقل فقد</button>
+              <button type="button" data-preset="typical" class="on">نموذجي</button>
+              <button type="button" data-preset="high">أكبر فقد</button>
+            </div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-open">نفاذية الخلية وهي مفتوحة</label><output id="loss-open-v" class="mono"></output></div><input id="loss-open" class="rng blue" type="range" min="5" max="100" step="0.1"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-closed">نفاذية الخلية وهي مغلقة</label><output id="loss-closed-v" class="mono"></output></div><input id="loss-closed" class="rng ink" type="range" min="0" max="60" step="0.1"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-aperture">فتحة البكسل</label><output id="loss-aperture-v" class="mono"></output></div><input id="loss-aperture" class="rng cyan" type="range" min="5" max="100" step="1"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-surface">انعكاس كل سطح زجاج</label><output id="loss-surface-v" class="mono"></output></div><input id="loss-surface" class="rng violet" type="range" min="0" max="10" step="0.05"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-electrode">امتصاص كل قطب شفاف</label><output id="loss-electrode-v" class="mono"></output></div><input id="loss-electrode" class="rng amber" type="range" min="0" max="15" step="0.1"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-glass">امتصاص الزجاج في كل مرور</label><output id="loss-glass-v" class="mono"></output></div><input id="loss-glass" class="rng green" type="range" min="0" max="10" step="0.01"></div>
+            <div class="ctl"><div class="ctl-head"><label for="loss-scatter">تشتت إضافي في كل مرور</label><output id="loss-scatter-v" class="mono"></output></div><input id="loss-scatter" class="rng magenta" type="range" min="0" max="30" step="0.5"></div>
+            <div id="loss-reflective" class="hidden">
+              <div class="ctl"><div class="ctl-head"><label for="loss-mirror">فقد المرآة الخلفية</label><output id="loss-mirror-v" class="mono"></output></div><input id="loss-mirror" class="rng red" type="range" min="0" max="30" step="0.1"></div>
+              <div class="ctl"><div class="ctl-head"><label for="loss-outcoupling">ضوء محتبس لا يخرج</label><output id="loss-outcoupling-v" class="mono"></output></div><input id="loss-outcoupling" class="rng red" type="range" min="0" max="40" step="0.5"></div>
+            </div>
+            <p class="note" id="loss-material-note">نفاذية الخلية مأخوذة من قياس يشمل انعكاس وجهي زجاجها، فيُستبعد هذا الانعكاس حتى لا يُحسب مرتين.</p>
+          </div>
+        </section>
+
         <section class="group">
           <div class="group-head"><i class="dot d-blue"></i><h2>العارض ثلاثي الأبعاد</h2><span class="tag mono">3D</span></div>
           <div class="card">
@@ -366,7 +398,7 @@
       <div id="view-analysis" class="view hidden">
         <div class="view-head">
           <div class="vh-title"><i class="dot d-violet"></i><h1>التحليل الطيفي واللوني</h1></div>
-          <p class="vh-sub">أربعة رسوم قابلة للتصدير المتجهي. تُحدَّث فوراً مع كل تغيير في العيّنة أو المعايرة أو نطاقات الامتصاص.</p>
+          <p class="vh-sub">ستة رسوم قابلة للتصدير المتجهي. تُحدَّث فوراً مع كل تغيير في العيّنة أو المعايرة أو نطاقات الامتصاص.</p>
           <div class="vh-actions"><button id="btn-all-svg" class="btn ghost sm" type="button">تصدير كل الرسوم (SVG)</button></div>
         </div>
         <div class="fig-grid">
@@ -390,6 +422,22 @@
             <div class="fig-body"><canvas id="chart-steps">رسم الخطوة الإدراكية</canvas></div>
             <p class="fig-note">النطاق المظلل يمثل خطوة إدراكية مقبولة (0.5 – 2.0) بين مستويين متتاليين.</p>
           </div>
+        </div>
+        <div class="fig-grid" id="loss-figures">
+          <div class="figure">
+            <div class="fig-head"><h3>الضوء الخارج من أصل الداخل</h3><span class="mono">%</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="lossY" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="lossY" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-lossY">رسم الضوء الخارج</canvas></div>
+            <p class="fig-note">الخط المتقطع هو النموذج المثالي بلا فقد. الخط المتصل هو الضوء الخارج بعد الفقد. ولا يظهر إلا بعد تفعيل الفقد البصري.</p>
+          </div>
+          <div class="figure">
+            <div class="fig-head"><h3>التباين مع S</h3><span class="mono">Y(0) / Y(S)</span><div class="fig-actions"><button class="btn ghost xs" type="button" data-chart="lossC" data-fmt="png">PNG</button><button class="btn ghost xs" type="button" data-chart="lossC" data-fmt="svg">SVG</button></div></div>
+            <div class="fig-body"><canvas id="chart-lossC">رسم التباين</canvas></div>
+            <p class="fig-note">كم مرة الأبيض أسطع من اللون عند كل S. المثالي بلا فقد يصعد بلا حد قرب S=1، فيُقطع الرسم.</p>
+          </div>
+        </div>
+        <div class="table-card" id="loss-card">
+          <div class="tc-head"><h3>ميزانية الضوء بعد الفقد</h3><span class="mono" id="loss-mode-label">—</span></div>
+          <div id="loss-report" class="loss-report"></div>
         </div>
         <div class="table-card">
           <div class="tc-head"><h3>ملخّص إحصائي للمسح</h3><span class="mono" id="analysis-n">41 عيّنة</span></div>
