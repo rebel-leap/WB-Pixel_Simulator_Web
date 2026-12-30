@@ -58,7 +58,7 @@ For each of the 801 levels (S = 0, 1/800, … , 1):
 1. **Target**: the paper table's colour at S (from `WB-Pixel_Converter.js`) is decoded with the chosen transfer function to linear light, then to XYZ and L\*a\*b\* relative to D65.
 2. **Unknowns**: (a_R, a_G, a_B, a_K), each between 0 and 1.
 3. **Objective**: minimise the squared ΔE76 between the colour of I_out and the target, with a small smoothing term (weight 0.05) that keeps the solution close to the previous level's, so absorption changes smoothly with S.
-4. **Method**: Levenberg–Marquardt with numerical derivatives and projection onto [0, 1]. It starts from the previous level's solution; if the error stays above 0.5 a second start from an initial estimate is tried and the better result is kept.
+4. **Method**: Levenberg–Marquardt with numerical derivatives and projection onto [0, 1]. It starts from the previous level's solution; if the error stays above 0.5 a second start from an initial estimate is tried and the better result is kept. Since model 2.2.0 a third start is taken from a coarse table of 625 solutions and used only if it lowers ΔE*ab by more than 0.5. It helps with unusual bands; it changes nothing with the default bands.
 5. **Boundary conditions**: at S = 0 the solution is (0, 0, 0, 0), i.e. full transmission. For a pure-black target (0, 0, 0, 1) is imposed, i.e. full closure, as the paper states.
 
 The whole table takes about 0.2 s and is recomputed only when bands, spectral resolution, transfer function or material deviation change. For S between levels, absorption is interpolated linearly.

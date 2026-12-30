@@ -60,7 +60,7 @@ I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ, S
 | خلفي، أكبر فقد | 22.8% | 6.6% | 3.4:1 | – | 22.0 |
 | عاكس، أقل فقد | 56.8% | 1.0% | 56:1 | 34.6:1 | 2.1 |
 | عاكس، نموذجي | 30.8% | 2.2% | 14.2:1 | 5.6:1 | 6.4 |
-| عاكس، أكبر فقد | 22.0% | 1.9% | 11.9:1 | 4.5:1 | 7.7 |
+| عاكس، أكبر فقد | 22.0% | 1.9% | 11.9:1 | 4.4:1 | 7.7 |
 
 **لا تقتبس صف «عاكس، أقل فقد» وحده.** فهو يستعمل نافذة من المرجع [1] تحتاج نحو دقيقة لتتحول مساحة 100 سم²، ولا تعطي إلا أسود محايداً. ولا تستطيع إنتاج الألوان المفترضة هنا.
 
@@ -92,11 +92,11 @@ I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ, S
 
 ## في المحاكي
 
-لوحة **الفقد البصري** في الشريط الجانبي، وهي **مطفأة افتراضياً**. والشارة في الشريط العلوي تقول دائماً أي حالة تشاهد. تفحص الحسابَ سبعة اختبارات (L01–L07)، انظر [04 التحقق](04-validation.md).
+لوحة **الفقد البصري** في الشريط الجانبي، وهي **مطفأة افتراضياً**. والشارة في الشريط العلوي تقول دائماً أي حالة تشاهد. تفحص الحسابَ ثمانية اختبارات (L01–L08)، انظر [04 التحقق](04-validation.md).
 
 ## المراجع
 
-1. S. M. Islam et al., Hybrid dynamic windows using reversible metal electrodeposition and ion insertion, Nature Energy (2019). doi:10.1038/s41560-019-0332-3
+1. S. M. Islam et al., Hybrid dynamic windows using reversible metal electrodeposition and ion insertion, Nature Energy 4 (2019). doi:10.1038/s41560-019-0332-3
 2. J. R. Talukder, Y.-H. Lee, S.-T. Wu, Photo-responsive dye-doped liquid crystals for smart windows, Optics Express 27, 4480 (2019). doi:10.1364/OE.27.004480
 3. W. den Boer, Active Matrix Liquid Crystal Displays, Elsevier. قُرئ مقتطف منه في GlobalSpec، القسم 6.1.
 4. Corning, Gorilla Glass AR-ETC product information sheet.
@@ -106,6 +106,6 @@ I_out(λ) = I_in(λ) × K × [T_closed + (T_open − T_closed) × (1 − A(λ, S
 8. M. Rubin, Solar Energy Materials 12, 275 (1985). doi:10.1016/0165-1633(85)90052-8. البيانات من refractiveindex.info
 9. P. B. Johnson, R. W. Christy, Phys. Rev. B 6, 4370 (1972). doi:10.1103/PhysRevB.6.4370
 10. A. D. Rakić, Applied Optics 34, 4755 (1995). doi:10.1364/AO.34.004755
-11. S. Yang, M. Hagedon, J. Heikenfeld, Light out-coupling for reflective displays, Journal of Display Technology 7, 473 (2011)
+11. S. Yang, M. Hagedon, J. Heikenfeld, Light out-coupling for reflective displays, Journal of Display Technology 7, 473 (2011). doi:10.1109/JDT.2011.2130510
 12. Herle et al., Emulating paper: a review of reflective display technologies, Journal of Optical Microsystems 4(2), 020901 (2024). doi:10.1117/1.JOM.4.2.020901
 13. H.-W. Chen et al., Light: Science & Applications 7, 17168 (2018). doi:10.1038/lsa.2017.168

@@ -15,7 +15,7 @@ No software can grant itself the status “certified”. What software can do is
 ## Where the simulator stands now
 
 ### 1. Self-tested ✅ (not yet independently reviewed)
-- **28 self-tests**, 3 of which compare it with published reference values (the CIE table sum, spectral-locus points, CIE standard illuminant A from Planck's law) and 1 that checks the solver recovers colours it generated itself. See [04 Validation](04-validation.md).
+- **29 self-tests**, 3 of which compare it with published reference values (the CIE table sum, spectral-locus points, CIE standard illuminant A from Planck's law) and 1 that checks the solver recovers colours it generated itself. See [04 Validation](04-validation.md).
 - **5 spectral tests** of the paper's conditions: full transmission at S = 0, full closure at S = 1, absorption between 0 and 1, white calibration, subtraction never adds light.
 - **Standard data**: the CIE 1931 tables (entered into the code with AI assistance and checked by those three tests, not imported from a file), the CIEDE2000 equation (Sharma 2005), sRGB matrices (IEC 61966-2-1).
 
@@ -37,7 +37,7 @@ Comes after step 4: publishing the method and results in a refereed journal or p
 
 ## How to check for yourself (for any scientist)
 
-1. Open the site, then “Run validation” and “Check spectral model”. You should see 28/28 and 5/5.
+1. Open the site, then “Run validation” and “Check spectral model”. You should see 29/29 and 5/5.
 2. Open “Validation & audit” and read each test's detail and the computed value against the reference.
 3. Read the code: all the calculation is in `WB-Pixel_Metrology.js`, the tests in `WB-Pixel_Lab.js`. No external calculation libraries.
 4. Recompute any number with your preferred tool (for example Python with colour-science) and compare.

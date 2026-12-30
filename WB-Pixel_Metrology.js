@@ -915,6 +915,28 @@ function targetLabD65(lin) {
   return xyzToLab(linearRgbToXyz(lin), WHITE_POINTS.D65);
 }
 
+function nearestCoarse(B, target) {
+  if (!B.coarse) {
+    B.coarse = [];
+    const steps = [0, 0.25, 0.5, 0.75, 1];
+    const neutral = [0, 0.15, 0.35, 0.6, 0.85];
+    for (const r of steps) for (const g of steps) for (const b of steps) for (const k of neutral) {
+      const p = [r, g, b, k];
+      B.coarse.push({ p, lab: xyzToLab(basisXyz(B, p), B.white) });
+    }
+  }
+  let best = B.coarse[0];
+  let distance = Infinity;
+  for (const c of B.coarse) {
+    const d = deltaE76(target, c.lab);
+    if (d < distance) {
+      distance = d;
+      best = c;
+    }
+  }
+  return best.p;
+}
+
 function solveTarget(B, lin, prev) {
   const target = targetLabD65(lin);
   if (Math.max(lin.r, lin.g, lin.b) <= 1e-9) {
@@ -926,6 +948,11 @@ function solveTarget(B, lin, prev) {
   if (best.de76 > 0.5) {
     const alt = fitAbsorption(B, target, heuristicStart(lin), prev);
     if (alt.de76 < best.de76 - 1e-6) best = alt;
+    const start = nearestCoarse(B, target);
+    if (start.some((v, i) => Math.abs(v - best.p[i]) > 0.3)) {
+      const rescue = fitAbsorption(B, target, start, start);
+      if (rescue.de76 < best.de76 - 0.5) best = rescue;
+    }
   }
   return { target, best };
 }

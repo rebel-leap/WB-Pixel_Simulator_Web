@@ -181,7 +181,7 @@ const EN = new Map(Object.entries({
   'الإحداثيات xy': 'xy chromaticity',
   'خطأ التكميم': 'Quantisation error',
   'ΔE لأقرب مستوى': 'ΔE to nearest level',
-  'غير معرّفة': 'undefined',
+  'غير معرّفة': 'Not defined',
   'درجة اللون المرتبطة تُعرَّف فقط للألوان القريبة من الأبيض (Duv ≤ 0.05)': 'CCT is defined only for colours near white (Duv ≤ 0.05)',
   'لون أرجواني: لا يوجد طول موجي سائد، والقيمة هي الطول الموجي المتمّم': 'Purple colour: no dominant wavelength exists; the value is the complementary wavelength',
 
@@ -699,6 +699,7 @@ const EN = new Map(Object.entries({
   'التباين تحدده الطبقة وحدها، والعاكس يساوي مربع المرور الواحد': 'Contrast is set by the layer alone; reflective equals the square of a single pass',
   'زيادة أي فقد لا تزيد الضوء، ولا يتجاوز أي لون الأبيض': 'Raising any loss never adds light, and no colour exceeds white',
   'فرينل وبير-لامبرت: زجاج 4%، فضة 98.3%، ITO بسماكة 110 نانومتر 2.1%': 'Fresnel and Beer–Lambert: glass 4%, silver 98.3%, 110 nm ITO 2.1%',
+  'بطاقات القياس وجدول الفقد يعطيان الأرقام نفسها': 'Measurement cards and the loss table give the same numbers',
   'انعكاس زجاج الخلية المقيسة لا يُحسب مرتين': 'Glass reflection of the measured cell is not counted twice',
   'كل نتائج الموقع الافتراضية لجهاز مثالي. تفعيل هذا الخيار يحسب ما يضيع في الفتحة والزجاج والأقطاب والطبقة السوداء نفسها، للنسخة المضاءة من الخلف أو العاكسة.': 'By default every result on this site is for an ideal device. This option works out what is lost in the aperture, glass, electrodes and the black layer itself, for the backlit or the reflective variant.',
   'المضاء من الخلف والعاكس': 'Backlit and reflective',

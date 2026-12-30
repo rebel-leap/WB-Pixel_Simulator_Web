@@ -28,6 +28,7 @@ import {
   solverRoundTrip,
   resolveLoss,
   lossSummary,
+  measure,
   defaultLoss,
   fresnelReflectance,
   filmAbsorption,
@@ -361,6 +362,20 @@ export function runValidation(api) {
   add('L07', 'الفقد البصري', 'انعكاس زجاج الخلية المقيسة لا يُحسب مرتين',
     near(resolveLoss(lossCtx('transmissive', { ...noLoss, open: 65.6, surface: 4 })).white, 0.656, 1e-9) && near(CELL_GLASS, 0.9216, 1e-12) && defaultLoss().on === false,
     'cell 65.6% → ' + (resolveLoss(lossCtx('transmissive', { ...noLoss, open: 65.6, surface: 4 })).white * 100).toFixed(2) + '%');
+
+  let pathDiff = 0;
+  let labDiff = 0;
+  ['transmissive', 'reflective'].forEach(function (mode) {
+    const c = { ...lossCtx(mode, LOSS_PRESETS[mode].typical), cal: { gr: 1, gg: 1, gb: 1, or: 0, og: 0, ob: 0 } };
+    const table = (mode === 'transmissive' ? tr : rf).table;
+    for (let i = 0; i <= GRID_STEPS; i += 40) {
+      const s = i / GRID_STEPS;
+      const m = measure(s, sToRgbFloat(s), c);
+      pathDiff = Math.max(pathDiff, Math.abs(m.xyz.Y - table.Y[i]));
+      labDiff = Math.max(labDiff, Math.abs(m.lab.L - table.labs[i].L), Math.abs(m.lab.a - table.labs[i].a), Math.abs(m.lab.b - table.labs[i].b));
+    }
+  });
+  add('L08', 'الفقد البصري', 'بطاقات القياس وجدول الفقد يعطيان الأرقام نفسها', pathDiff < 1e-9 && labDiff < 0.02, 'Y diff = ' + pathDiff.toExponential(2) + ' · Lab diff = ' + labDiff.toFixed(4));
 
   return out;
 }

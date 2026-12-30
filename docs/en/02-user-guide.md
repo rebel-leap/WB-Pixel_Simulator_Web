@@ -11,9 +11,9 @@ Fastest way to learn: press **“? Getting started”** in the top bar, then **�
 | wB logo | Project logo |
 | 801 levels | Number of S values in the simulation (step 1/800) |
 | ΔE₀₀ | Distance of the current colour from the paper colour; green within tolerance, red beyond it |
-| Validation: 28/28 | Result of the last run of the self-test suite |
+| Validation: 29/29 | Result of the last run of the self-test suite |
 | Getting started | Tour, full check, glossary, test plan |
-| Run validation | Runs the 28 tests |
+| Run validation | Runs the 29 tests |
 | Lab report | Full printable report; save as PDF/HTML |
 | Export | Session JSON, CSV for protocol/spectrum/audit, SVG figures, PNG snapshot, BibTeX |
 | ? | Keyboard shortcuts |
@@ -123,7 +123,7 @@ Every plot can be exported as SVG or PNG.
 - **The CSV file contains, for every S: output colour, paper colour, absorption of the four components, L\*a\*b\*, xy, luminance, OD and ΔE.**
 
 ### 06 Validation & audit
-- **Run validation suite**: 28 tests for the converter, metrology, independent reference data, solver, statistics, 3D model and optical loss.
+- **Run validation suite**: 29 tests for the converter, metrology, independent reference data, solver, statistics, 3D model and optical loss.
 - **Check spectral model**: 5 tests of the equation `I_out = I_in × [1 − A]`.
 - **Audit log**: every change with its time; filterable and exportable as CSV.
 - **Methods notes & references** and a BibTeX button. At the top are the model version and parameter fingerprint for reproducing results.

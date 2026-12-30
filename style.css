@@ -2672,6 +2672,7 @@ table.data.compact th {
   .board { height: 300px; }
   .twin { height: 250px; }
   .plate { min-height: 420px; }
+  .plate:has(#image-canvas-2d:not(.hidden)) { height: 420px; }
 }
 
 @media (max-width: 640px) {
