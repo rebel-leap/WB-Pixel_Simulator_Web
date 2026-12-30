@@ -2655,6 +2655,6 @@ renderMethods();
 renderAudit();
 setMode('model');
 log('جلسة', restored ? 'استعادة جلسة محفوظة' : 'بدء جلسة', 'local');
-if (revalidate) doValidate(true);
+if (revalidate) setTimeout(function () { doValidate(true); }, 400);
 resizeAll();
 requestAnimationFrame(animate);

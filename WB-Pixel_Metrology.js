@@ -1268,17 +1268,18 @@ export function lossFigures(context, patch) {
   return { white: L.white, black, contrast: black > 0 ? L.white / black : Infinity, contrastRoom: contrastWithReflection(L.white, black, L, context.opt) };
 }
 
+export function contrastTarget(L, contrast) {
+  const front = L.reflective ? L.front : 0;
+  const black = (L.white + front) / contrast - front;
+  if (black < 0) return { possible: false, best: (L.white + front) / front };
+  return { possible: true, closed: Math.min(L.hi, Math.pow(black / L.K, 1 / L.passes)) * CELL_GLASS * 100 };
+}
+
 export function materialTargets(context, targets) {
   const ctx = { ...context, material: null, loss: { ...context.loss, on: true } };
   const L = resolveLoss(ctx);
-  const front = L.reflective ? L.front : 0;
   const cell = (T) => T * CELL_GLASS * 100;
-  const out = {};
-
-  const black = (L.white + front) / targets.contrast - front;
-  out.contrast = black < 0
-    ? { possible: false, best: (L.white + front) / front }
-    : { possible: true, closed: Math.min(cell(L.hi), cell(Math.pow(black / L.K, 1 / L.passes))) };
+  const out = { contrast: contrastTarget(L, targets.contrast) };
 
   const open = Math.pow(targets.white / 100 / L.K, 1 / L.passes);
   out.white = open > 1 ? { possible: false, best: L.K * 100 } : { possible: true, open: cell(open) };
@@ -1290,11 +1291,26 @@ export function materialTargets(context, targets) {
   } else {
     let good = 0;
     let bad = Math.min(ctx.loss.open, 100);
-    if (meanDe(bad) <= targets.de) good = bad;
-    for (let i = 0; i < 14 && bad - good > 0.005; i += 1) {
-      const mid = (good + bad) / 2;
-      if (meanDe(mid) <= targets.de) good = mid;
-      else bad = mid;
+    let under = floor - targets.de;
+    let over = meanDe(bad) - targets.de;
+    if (over <= 0) good = bad;
+    let side = 0;
+    for (let i = 0; i < 20 && bad - good > 0.005; i += 1) {
+      const share = under / (under - over);
+      const x = good + (bad - good) * Math.min(0.95, Math.max(0.05, share));
+      const miss = meanDe(x) - targets.de;
+      if (miss <= 0) {
+        good = x;
+        under = miss;
+        if (miss > -0.002) break;
+        if (side === -1) over /= 2;
+        side = -1;
+      } else {
+        bad = x;
+        over = miss;
+        if (side === 1) under /= 2;
+        side = 1;
+      }
     }
     out.de = { possible: true, closed: good, best: floor };
   }

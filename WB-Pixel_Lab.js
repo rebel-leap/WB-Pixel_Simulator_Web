@@ -30,6 +30,7 @@ import {
   lossSummary,
   measure,
   materialTargets,
+  contrastTarget,
   lossFigures,
   designError,
   defaultLoss,
@@ -393,7 +394,7 @@ export function runValidation(api) {
   const reflCtx = lossCtx('reflective', LOSS_PRESETS.reflective.typical);
   const plain = lossFigures(reflCtx, { surface: 4 });
   const coated = lossFigures(reflCtx, { surface: 0.65 });
-  const capped = materialTargets(reflCtx, wish).contrast;
+  const capped = contrastTarget(resolveLoss(reflCtx), wish.contrast);
   add('L10', 'الفقد البصري', 'انعكاس السطح يحدّ التباين العاكس، والطلاء يرفع الحد',
     near(plain.contrastRoom, (0.3081511 + 0.04) / (0.0216793 + 0.04), 1e-3) && coated.contrastRoom > 1.9 * plain.contrastRoom &&
     capped.possible === false && near(capped.best, (0.3081511 + 0.04) / 0.04, 1e-3),
